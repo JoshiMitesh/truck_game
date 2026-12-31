@@ -11,6 +11,33 @@ import { createTruck } from './vehicle/truck.js';
 import { setupPostProcessing } from './effects/postprocessing.js';
 
 const scene = new THREE.Scene();
+function createPaintEnvironment() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024; canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  const gradient = ctx.createLinearGradient(0, 0, 0, 512);
+  gradient.addColorStop(0, '#9eb9c8');
+  gradient.addColorStop(0.42, '#526b7a');
+  gradient.addColorStop(0.7, '#1d2931');
+  gradient.addColorStop(1, '#8b9ba2');
+  ctx.fillStyle = gradient; ctx.fillRect(0, 0, 1024, 512);
+  ctx.fillStyle = '#f7fbff';
+  ctx.fillRect(115, 72, 155, 20);
+  ctx.fillRect(405, 118, 205, 28);
+  ctx.fillRect(760, 58, 115, 18);
+  ctx.fillStyle = '#d9e8ef';
+  ctx.fillRect(300, 270, 85, 12);
+  ctx.fillRect(660, 325, 170, 16);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.mapping = THREE.EquirectangularReflectionMapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
+}
+if (SETTINGS.environmentMap) {
+  scene.environment = createPaintEnvironment();
+  scene.environmentIntensity = SETTINGS.environmentIntensity;
+}
 createSky(scene); createRoad(scene); createCliffs(scene); createVegetation(scene); createDhaba(scene); createLights(scene);
 const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, .1, 1000);
 const renderer = new THREE.WebGLRenderer({ antialias: SETTINGS.antialias });
@@ -66,6 +93,9 @@ function update(dt) {
   }
   camPos.lerp(desiredPos, 1 - Math.exp(-4.5 * dt)); camLook.lerp(desiredLook, 1 - Math.exp(-5.5 * dt));
   camera.position.copy(camPos); camera.lookAt(camLook);
+  if (SETTINGS.environmentMap) {
+    scene.environmentRotation.y = truck.position.z * SETTINGS.reflectionTravelRate;
+  }
   speedEl.innerHTML = Math.round(speed * 3.6) + ' <small>km/h</small>';
   if (truck.position.z < -490) hintEl.textContent = 'PAHADI DHABA AHEAD';
 }
