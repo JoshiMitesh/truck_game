@@ -34,7 +34,7 @@ export const SETTINGS = {
   roadReflectionResolution: 0.6,
   volumetricFogDensity: 0.035,
   heightFogDensity: 0.018,
-  heightFogFalloff: 0.22,
+  heightFogFalloff: 0.22,\n  dofDrivingStrength: 0.38,\n  dofCloseupStrength: 0.92,\n  dofMaxBlurPixels: 5.0,\n  dofBackgroundStart: 2.5,
   toneMappingExposure: 0.9,
   hdrBackgroundBlur: 0,
   reflectionTravelRate: 0.0035
