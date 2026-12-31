@@ -19,5 +19,8 @@ export const SETTINGS = {
   cliffHeight: 27,
   cliffResolution: 1.0, // target vertex spacing in metres (0.5–1 m)
   cliffRidgeStrength: 2.25,
-  cliffNormalStrength: 2.8
+  cliffNormalStrength: 2.8,
+  environmentMap: true,
+  environmentIntensity: 1.25,
+  reflectionTravelRate: 0.0035
 };
