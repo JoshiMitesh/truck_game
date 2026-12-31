@@ -1,15 +1,16 @@
 import * as THREE from 'three';
 export function createTruck(scene) {
   const truck = new THREE.Group();
-  const paint = new THREE.MeshStandardMaterial({ color: 0x1679a5, metalness: .2, roughness: .5 });
+  const cabPaint = new THREE.MeshPhysicalMaterial({ color: 0x1679a5, metalness: 0.16, roughness: 0.38, clearcoat: 0.9, clearcoatRoughness: 0.15 });
+  const sidePaint = new THREE.MeshPhysicalMaterial({ color: 0x1679a5, metalness: 0.16, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.2 });
   const trim = new THREE.MeshStandardMaterial({ color: 0xe5e5dc, metalness: .3, roughness: .4 });
   const glass = new THREE.MeshPhysicalMaterial({ color: 0x8bb6c5, roughness: .18, metalness: .1, transparent: true, opacity: .78 });
   const tyre = new THREE.MeshStandardMaterial({ color: 0x17191a, roughness: .95 });
   const hub = new THREE.MeshStandardMaterial({ color: 0x9da5a7, metalness: .7, roughness: .3 });
-  const cargo = new THREE.Mesh(new THREE.BoxGeometry(2.32, 1.72, 4.25), paint);
-  cargo.position.set(0, 2.0, -.85); cargo.castShadow = true; truck.add(cargo);
-  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.3, 2.55, 2.25), paint);
-  cab.position.set(0, 1.58, 2.18); cab.castShadow = true; truck.add(cab);
+  const cargo = new THREE.Mesh(new THREE.BoxGeometry(2.32, 1.72, 4.25), sidePaint);
+  cargo.position.set(0, 2.0, -.85); cargo.castShadow = true; cargo.receiveShadow = true; truck.add(cargo);
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.3, 2.55, 2.25), cabPaint);
+  cab.position.set(0, 1.58, 2.18); cab.castShadow = true; cab.receiveShadow = true; truck.add(cab);
   const windshield = new THREE.Mesh(new THREE.BoxGeometry(2.08, .95, .035), glass);
   windshield.position.set(0, 2.12, 3.32); truck.add(windshield);
   const bumper = new THREE.Mesh(new THREE.BoxGeometry(2.38, .22, .25), trim);
