@@ -59,21 +59,21 @@ export function createTraffic(scene) {
     const opposing = i < 7;
     const type = types[i];
     const vehicle = makeVehicle(type, i);
-    vehicle.position.set(opposing ? -3.0 : 2.8, 0, opposing ? -95 - i * 112 : -180 - (i - 7) * 165);
+    vehicle.position.set(opposing ? -3.0 : 1.3, 0, opposing ? -95 - i * 112 : -180 - (i - 7) * 165);
     vehicle.rotation.y = opposing ? 0 : Math.PI;
     scene.add(vehicle);
     vehicles.push({
       group: vehicle,
       opposing,
       speed: opposing ? 13 + (i % 4) * 2.2 : 10 + (i % 3) * 1.5,
-      laneX: opposing ? -3.0 : 2.8,
+      laneX: opposing ? -3.0 : 1.3,
       type
     });
   }
 
   function update(truckZ, playerSpeed, dt) {
     for (const item of vehicles) {
-      const relativeSpeed = item.opposing ? item.speed + playerSpeed : item.speed - playerSpeed;
+      const relativeSpeed = item.opposing ? item.speed + playerSpeed : playerSpeed - item.speed;
       item.group.position.z += relativeSpeed * dt;
       item.group.position.x = item.laneX;
       if (item.group.position.z > truckZ + 75) {
