@@ -204,13 +204,14 @@ class DepthOfFieldPass {
         uInvProjection: { value: camera.projectionMatrixInverse },
         uFocus: { value: this.focusDistance }, uStrength: { value: this.strength },
         uMaxBlur: { value: settings.dofMaxBlurPixels ?? 5.0 },
+        uTexel: { value: new THREE.Vector2(1 / w, 1 / h) },
         uNearLimit: { value: settings.dofBackgroundStart ?? 2.5 }
       },
       vertexShader: 'varying vec2 vUv;\nvoid main(){vUv=uv;gl_Position=vec4(position,1.0);}',
       fragmentShader: [
         'uniform sampler2D tColor; uniform sampler2D tDepth;',
         'uniform mat4 uInvProjection; uniform float uFocus; uniform float uStrength;',
-        'uniform float uMaxBlur; uniform float uNearLimit; varying vec2 vUv;',
+        'uniform float uMaxBlur; uniform float uNearLimit; uniform vec2 uTexel; varying vec2 vUv;',
         'float linearDepth(vec2 uv){float z=texture2D(tDepth,uv).x;vec4 p=uInvProjection*vec4(uv*2.0-1.0,z*2.0-1.0,1.0);return abs(p.z/max(p.w,0.00001));}',
         'void main(){',
         'vec4 sharp=texture2D(tColor,vUv); float d=linearDepth(vUv);',
@@ -218,7 +219,7 @@ class DepthOfFieldPass {
         'float amount=smoothstep(blurStart,blurStart+uFocus*0.8+5.0,d)*uStrength;',
         'float radius=clamp(amount*uMaxBlur,0.0,uMaxBlur);',
         'if(radius<0.15){gl_FragColor=sharp;return;}',
-        'vec2 px=vec2(1.0)/vec2(textureSize(tColor,0));',
+        'vec2 px=uTexel;',
         'vec3 sum=sharp.rgb*0.24; float weight=0.24;',
         'for(int i=0;i<12;i++){',
         'float a=6.2831853*(float(i)/12.0);',
@@ -257,7 +258,7 @@ class DepthOfFieldPass {
     renderer.setRenderTarget(this.renderToScreen?null:writeBuffer);
     renderer.render(this.quadScene,this.quadCamera);
   }
-  setSize(w,h){this.depthTarget.setSize(w,h);}
+  setSize(w,h){this.depthTarget.setSize(w,h);this.material.uniforms.uTexel.value.set(1/w,1/h);}
   dispose(){this.depthTarget.dispose();this.depthMaterial.dispose();this.quad.geometry.dispose();this.material.dispose();}
 }
 
