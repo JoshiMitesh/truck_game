@@ -185,6 +185,82 @@ class VolumetricFogPass {
   }
 }
 
+
+class DepthOfFieldPass {
+  constructor(renderer, scene, camera, settings) {
+    this.scene = scene; this.camera = camera; this.settings = settings;
+    this.needsSwap = true; this.clear = false; this.renderToScreen = false;
+    this.focusDistance = 14; this.strength = settings.dofDrivingStrength ?? 0.55;
+    const w = innerWidth, h = innerHeight;
+    this.depthTarget = new THREE.WebGLRenderTarget(w, h, { depthBuffer: true });
+    this.depthTarget.depthTexture = new THREE.DepthTexture(w, h);
+    this.depthTarget.depthTexture.format = THREE.DepthFormat;
+    this.depthMaterial = new THREE.MeshDepthMaterial();
+    this.quadScene = new THREE.Scene();
+    this.quadCamera = new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+    this.material = new THREE.ShaderMaterial({
+      uniforms: {
+        tColor: { value: null }, tDepth: { value: this.depthTarget.depthTexture },
+        uInvProjection: { value: camera.projectionMatrixInverse },
+        uFocus: { value: this.focusDistance }, uStrength: { value: this.strength },
+        uMaxBlur: { value: settings.dofMaxBlurPixels ?? 5.0 },
+        uNearLimit: { value: settings.dofBackgroundStart ?? 2.5 }
+      },
+      vertexShader: 'varying vec2 vUv;\nvoid main(){vUv=uv;gl_Position=vec4(position,1.0);}',
+      fragmentShader: [
+        'uniform sampler2D tColor; uniform sampler2D tDepth;',
+        'uniform mat4 uInvProjection; uniform float uFocus; uniform float uStrength;',
+        'uniform float uMaxBlur; uniform float uNearLimit; varying vec2 vUv;',
+        'float linearDepth(vec2 uv){float z=texture2D(tDepth,uv).x;vec4 p=uInvProjection*vec4(uv*2.0-1.0,z*2.0-1.0,1.0);return abs(p.z/max(p.w,0.00001));}',
+        'void main(){',
+        'vec4 sharp=texture2D(tColor,vUv); float d=linearDepth(vUv);',
+        'float blurStart=uFocus+uNearLimit;',
+        'float amount=smoothstep(blurStart,blurStart+uFocus*0.8+5.0,d)*uStrength;',
+        'float radius=clamp(amount*uMaxBlur,0.0,uMaxBlur);',
+        'if(radius<0.15){gl_FragColor=sharp;return;}',
+        'vec2 px=vec2(1.0)/vec2(textureSize(tColor,0));',
+        'vec3 sum=sharp.rgb*0.24; float weight=0.24;',
+        'for(int i=0;i<12;i++){',
+        'float a=6.2831853*(float(i)/12.0);',
+        'vec2 uv=vUv+vec2(cos(a),sin(a))*px*radius;',
+        'float sd=linearDepth(uv);',
+        'float valid=step(blurStart,sd)*step(abs(sd-d),max(1.0,d*0.035));',
+        'float w=valid*(1.0-0.35*float(i%2));',
+        'sum+=texture2D(tColor,uv).rgb*w; weight+=w;',
+        '}',
+        'vec3 blurred=sum/max(weight,0.0001);',
+        'gl_FragColor=vec4(mix(sharp.rgb,blurred,clamp(amount,0.0,0.82)),sharp.a);',
+        '}'
+      ].join('\n'),
+      depthTest: false, depthWrite: false
+    });
+    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2,2),this.material);
+    this.quad.frustumCulled=false; this.quadScene.add(this.quad);
+  }
+  setFocus(distance, strength) { this.focusDistance=Math.max(0.1,distance); this.strength=strength; }
+  render(renderer, writeBuffer, readBuffer) {
+    const previousTarget=renderer.getRenderTarget();
+    const previousOverride=this.scene.overrideMaterial;
+    const previousBackground=this.scene.background;
+    this.scene.overrideMaterial=this.depthMaterial;
+    this.scene.background=null;
+    renderer.setRenderTarget(this.depthTarget);
+    renderer.clear();
+    renderer.render(this.scene,this.camera);
+    this.scene.overrideMaterial=previousOverride;
+    this.scene.background=previousBackground;
+    renderer.setRenderTarget(previousTarget);
+    this.material.uniforms.tColor.value=readBuffer.texture;
+    this.material.uniforms.uInvProjection.value.copy(this.camera.projectionMatrixInverse);
+    this.material.uniforms.uFocus.value=this.focusDistance;
+    this.material.uniforms.uStrength.value=this.strength;
+    renderer.setRenderTarget(this.renderToScreen?null:writeBuffer);
+    renderer.render(this.quadScene,this.quadCamera);
+  }
+  setSize(w,h){this.depthTarget.setSize(w,h);}
+  dispose(){this.depthTarget.dispose();this.depthMaterial.dispose();this.quad.geometry.dispose();this.material.dispose();}
+}
+
 export function setupPostProcessing(renderer, scene, camera, settings, headlights = []) {
   if (!settings.postProcessing) {
     return { render: () => renderer.render(scene, camera), setSize: () => {}, dispose() {} };
@@ -205,11 +281,14 @@ export function setupPostProcessing(renderer, scene, camera, settings, headlight
     composer.addPass(ssao);
   }
   const fogPass = new VolumetricFogPass(renderer, camera, headlights, settings);
+  const dofPass = new DepthOfFieldPass(renderer, scene, camera, settings);
   composer.addPass(fogPass);
+  composer.addPass(dofPass);
   composer.addPass(new OutputPass());
   return {
     render: () => composer.render(),
-    setSize: (w, h) => composer.setSize(w, h),
-    dispose: () => { fogPass.dispose(); composer.dispose(); }
+    setSize: (w, h) => { composer.setSize(w, h); dofPass.setSize(w, h); },
+    setFocus: (distance, strength) => dofPass.setFocus(distance, strength),
+    dispose: () => { fogPass.dispose(); dofPass.dispose(); composer.dispose(); }
   };
 }
