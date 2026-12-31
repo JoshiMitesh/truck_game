@@ -45,8 +45,8 @@ createCliffs(scene);
 createVegetation(scene);
 createDhaba(scene);
 const sunLight = createLights(scene);
-const pipeline = setupPostProcessing(renderer, scene, camera, SETTINGS);
 const { truck, wheels, headlights } = createTruck(scene);
+const pipeline = setupPostProcessing(renderer, scene, camera, SETTINGS, headlights);
 const rain = createRain(scene);
 const waterSpray = createWaterSpray(scene, SETTINGS);
 
