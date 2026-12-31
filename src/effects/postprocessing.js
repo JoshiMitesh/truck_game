@@ -7,7 +7,7 @@ export function setupPostProcessing(renderer, scene, camera, settings) {
   if (!settings.postProcessing || !settings.ambientOcclusion) {
     return {
       render: () => renderer.render(scene, camera),
-      setSize: (width, height) => {},
+      setSize: () => {},
       dispose() {}
     };
   }
@@ -15,9 +15,16 @@ export function setupPostProcessing(renderer, scene, camera, settings) {
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
 
-  // Three.js SSAOPass performs depth-based screen-space occlusion and includes
-  // separable blur passes to suppress kernel grain. Keep the contribution soft.
-  const ssao = new SSAOPass(scene, camera, window.innerWidth, window.innerHeight,  kernelSize(settings.aoSamples));
+  // SSAOPass uses the scene depth buffer, not the sky/background colour.
+  // Its internal blur stages soften the sampled occlusion to avoid grain.
+  const sampleKernel = settings.aoSamples >= 32 ? 32 : 16;
+  const ssao = new SSAOPass(
+    scene,
+    camera,
+    window.innerWidth,
+    window.innerHeight,
+    sampleKernel
+  );
   ssao.kernelRadius = settings.aoAreaRadius;
   ssao.minDistance = settings.aoMinDistance;
   ssao.maxDistance = settings.aoMaxDistance;
@@ -30,9 +37,3 @@ export function setupPostProcessing(renderer, scene, camera, settings) {
     dispose: () => composer.dispose()
   };
 }
-
-function kernelSize(samples) {
-  // SSAOPass supports fixed kernel sizes; choose a stable low-noise sample count.
-  return samples >= 32 ?  kernelSizeValue( kernelSizeValue(32)) :  kernelSizeValue(16);
-}
-function kernelSizeValue(value) { return value; }
