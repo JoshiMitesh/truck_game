@@ -17,3 +17,22 @@ canvas { display: block; }
 .level-track { height: 5px; margin-top: 8px; overflow: hidden; border-radius: 5px; background: #ffffff35; }
 #level-progress { width: 0%; height: 100%; background: linear-gradient(90deg, #e4b84c, #f4e4a0); transition: width .15s linear; }
 #level-distance { margin-top: 5px; text-align: right; font-size: 10px; opacity: .85; }
+
+#horn-button {
+  position: fixed;
+  right: 24px;
+  bottom: 28px;
+  z-index: 20;
+  border: 2px solid rgba(255,255,255,.72);
+  border-radius: 999px;
+  padding: 13px 20px;
+  color: #fff;
+  background: linear-gradient(145deg, #c83a19, #7e1e12);
+  box-shadow: 0 5px 20px rgba(0,0,0,.35);
+  font: 800 14px/1 system-ui, sans-serif;
+  letter-spacing: .12em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#horn-button span { opacity: .72; margin-left: 7px; font-size: 11px; }
+#horn-button:active { transform: translateY(2px); filter: brightness(1.2); }
