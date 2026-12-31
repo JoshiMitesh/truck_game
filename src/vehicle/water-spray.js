@@ -29,10 +29,10 @@ export function createWaterSpray(scene, settings) {
   points.renderOrder = 4;
   scene.add(points);
 
-  const wheels = [
-    new THREE.Vector3(-1.18, 0.12, -2.15), new THREE.Vector3(1.18, 0.12, -2.15),
-    new THREE.Vector3(-1.18, 0.12, 2.15), new THREE.Vector3(1.18, 0.12, 2.15)
-  ];
+  const wheels = [2.08, -1.35, -2.12, -2.89, -3.66].flatMap(z => [
+    new THREE.Vector3(-1.22, 0.12, z),
+    new THREE.Vector3(1.22, 0.12, z)
+  ]);
   let cursor = 0, accumulator = 0, elapsed = 0, seed = 81731;
   const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   const origin = new THREE.Vector3(), velocity = new THREE.Vector3();
@@ -45,7 +45,7 @@ export function createWaterSpray(scene, settings) {
     positions[i * 3] = origin.x + (rand() - 0.5) * 0.22;
     positions[i * 3 + 1] = Math.max(0.035, origin.y + rand() * 0.12);
     positions[i * 3 + 2] = origin.z + (rand() - 0.5) * 0.28;
-    velocity.set((rand() - 0.5) * 1.65, 0.65 + rand() * 1.55, 1.2 + rand() * 2.0);
+    velocity.set((rand() - 0.5) * 1.65, 0.65 + rand() * 1.55, -1.2 - rand() * 2.0);
     velocity.applyQuaternion(truck.quaternion);
     const factor = THREE.MathUtils.clamp(speed / 25, 0, 1) * (1.0 + rand() * 1.4);
     velocities[i * 3] = velocity.x * factor;
