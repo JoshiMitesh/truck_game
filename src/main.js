@@ -95,7 +95,11 @@ function update(dt) {
   }
   camPos.lerp(desiredPos, 1 - Math.exp(-4.5 * dt));
   camLook.lerp(desiredLook, 1 - Math.exp(-5.5 * dt));
-  camera.position.copy(camPos); camera.lookAt(camLook);\n  const truckFocusPoint = truck.position.clone().add(new THREE.Vector3(0, 1.45, 0));\n  const focusDistance = camera.position.distanceTo(truckFocusPoint);\n  const dofStrength = cameraMode === 0 ? SETTINGS.dofDrivingStrength : SETTINGS.dofCloseupStrength;\n  pipeline.setFocus(focusDistance, dofStrength);
+  camera.position.copy(camPos); camera.lookAt(camLook);
+  const truckFocusPoint = truck.position.clone().add(new THREE.Vector3(0, 1.45, 0));
+  const focusDistance = camera.position.distanceTo(truckFocusPoint);
+  const dofStrength = cameraMode === 0 ? SETTINGS.dofDrivingStrength : SETTINGS.dofCloseupStrength;
+  pipeline.setFocus(focusDistance, dofStrength);
   rain.update(camera, dt);
   waterSpray.update(dt, speed, truck);
   if (SETTINGS.environmentMap) scene.environmentRotation.y = truck.position.z * SETTINGS.reflectionTravelRate;
