@@ -1,28 +1,160 @@
 import * as THREE from 'three';
 import { SETTINGS } from '../settings.js';
 
+// Deterministic multi-scale noise keeps the wet pattern stable between runs.
+function hash(x, y) {
+  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+  return n - Math.floor(n);
+}
+function smooth(t) { return t * t * (3 - 2 * t); }
+function valueNoise(x, y) {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  const fx = smooth(x - ix), fy = smooth(y - iy);
+  const a = hash(ix, iy), b = hash(ix + 1, iy);
+  const c = hash(ix, iy + 1), d = hash(ix + 1, iy + 1);
+  return THREE.MathUtils.lerp(
+    THREE.MathUtils.lerp(a, b, fx),
+    THREE.MathUtils.lerp(c, d, fx), fy
+  );
+}
+function smoothstep(a, b, x) {
+  const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+function createRoadSurfaceMaps() {
+  const size = 512;
+  const roughness = new Uint8Array(size * size * 4);
+  const colour = new Uint8Array(size * size * 4);
+  const normal = new Uint8Array(size * size * 4);
+  const puddleField = new Float32Array(size * size);
+  const dampField = new Float32Array(size * size);
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = x / (size - 1);
+      const v = y / (size - 1);
+      // Road coordinates: wheel tracks around +/- 1.15 m, with wet shoulders.
+      const across = (u - 0.5) * SETTINGS.roadWidth;
+      const edgeDistance = Math.min(Math.abs(across + SETTINGS.roadWidth * 0.43), Math.abs(across - SETTINGS.roadWidth * 0.43));
+      const trackDistance = Math.min(Math.abs(across - 1.15), Math.abs(across + 1.15));
+      const n = valueNoise(u * 19 + 2.7, v * 34 - 1.4) * 0.58
+        + valueNoise(u * 43 - 8, v * 71 + 3) * 0.29
+        + valueNoise(u * 91 + 12, v * 133) * 0.13;
+      const trackBias = 1 - smoothstep(0.42, 1.22, trackDistance);
+      const edgeBias = 1 - smoothstep(0.22, 0.95, edgeDistance);
+      const wetBias = Math.max(trackBias * 0.82, edgeBias * 0.92);
+      const damp = smoothstep(0.24, 0.54, n + wetBias * 0.42);
+      const puddle = smoothstep(0.58, 0.79, n + wetBias * 0.5) * wetBias;
+      const i = y * size + x;
+      dampField[i] = damp;
+      puddleField[i] = puddle;
+    }
+  }
+
+  const sample = (field, x, y) => field[
+    THREE.MathUtils.clamp(y, 0, size - 1) * size
+    + THREE.MathUtils.clamp(x, 0, size - 1)
+  ];
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const i = (y * size + x) * 4;
+      const index = y * size + x;
+      const puddle = puddleField[index];
+      const damp = dampField[index];
+      // Soft transitions: dry 0.95, damp 0.5, puddle 0.06.
+      const r = THREE.MathUtils.lerp(0.95, 0.5, damp);
+      const finalRoughness = THREE.MathUtils.lerp(r, 0.06, puddle);
+      const roughByte = Math.round(finalRoughness * 255);
+      roughness[i] = roughByte; roughness[i + 1] = roughByte;
+      roughness[i + 2] = roughByte; roughness[i + 3] = 255;
+
+      // Multiplicative colour map: damp asphalt and puddles are darker.
+      const darkening = 1 - damp * 0.17 - puddle * 0.22;
+      const colourByte = Math.round(darkening * 255);
+      colour[i] = colourByte; colour[i + 1] = colourByte;
+      colour[i + 2] = colourByte; colour[i + 3] = 255;
+
+      // Small asphalt relief is suppressed progressively in wet areas;
+      // puddles approach a flat tangent-space normal (128,128,255).
+      const relief = 1 - THREE.MathUtils.clamp(damp * 0.68 + puddle * 0.9, 0, 0.96);
+      const dx = (sample(dampField, x + 1, y) - sample(dampField, x - 1, y)) * 0.12
+        + (sample(puddleField, x + 1, y) - sample(puddleField, x - 1, y)) * 0.05;
+      const dy = (sample(dampField, x, y + 1) - sample(dampField, x, y - 1)) * 0.12
+        + (sample(puddleField, x, y + 1) - sample(puddleField, x, y - 1)) * 0.05;
+      const nx = -dx * relief, ny = -dy * relief, nz = 1;
+      const inv = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz);
+      normal[i] = Math.round((nx * inv * 0.5 + 0.5) * 255);
+      normal[i + 1] = Math.round((ny * inv * 0.5 + 0.5) * 255);
+      normal[i + 2] = Math.round((nz * inv * 0.5 + 0.5) * 255);
+      normal[i + 3] = 255;
+    }
+  }
+
+  const makeTexture = data => {
+    const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.colorSpace = THREE.NoColorSpace;
+    texture.anisotropy = 8;
+    texture.needsUpdate = true;
+    return texture;
+  };
+  const colourMap = makeTexture(colour);
+  colourMap.colorSpace = THREE.SRGBColorSpace;
+  return {
+    map: colourMap,
+    roughnessMap: makeTexture(roughness),
+    normalMap: makeTexture(normal)
+  };
+}
+
 export function createRoad(scene) {
   const length = SETTINGS.roadLength;
   const centerZ = -length / 2 + 12;
-  const asphalt = new THREE.Mesh(new THREE.PlaneGeometry(SETTINGS.roadWidth, length), new THREE.MeshStandardMaterial({ color: 0x34383a, roughness: 0.96 }));
-  asphalt.rotation.x = -Math.PI / 2; asphalt.position.set(0, 0, centerZ); asphalt.receiveShadow = true; scene.add(asphalt);
-  const shoulderMat = new THREE.MeshStandardMaterial({ color: 0x77766c, roughness: 1 });
+  const maps = createRoadSurfaceMaps();
+  const asphaltMaterial = new THREE.MeshStandardMaterial({
+    color: 0x34383a,
+    roughness: 0.95,
+    map: maps.map,
+    roughnessMap: maps.roughnessMap,
+    normalMap: maps.normalMap,
+    normalScale: new THREE.Vector2(0.42, 0.42),
+    metalness: 0.02
+  });
+  const asphalt = new THREE.Mesh(
+    new THREE.PlaneGeometry(SETTINGS.roadWidth, length, 1, 1),
+    asphaltMaterial
+  );
+  asphalt.rotation.x = -Math.PI / 2;
+  asphalt.position.set(0, 0, centerZ);
+  asphalt.receiveShadow = true;
+  asphalt.name = 'Wet asphalt with irregular puddles';
+  scene.add(asphalt);
+
+  const shoulderMat = new THREE.MeshStandardMaterial({ color: 0x77766c, roughness: 0.72 });
   for (const x of [-4.65, 4.65]) {
     const shoulder = new THREE.Mesh(new THREE.BoxGeometry(1.3, .16, length), shoulderMat);
-    shoulder.position.set(x, -.08, centerZ); shoulder.receiveShadow = true; scene.add(shoulder);
+    shoulder.position.set(x, -.08, centerZ);
+    shoulder.receiveShadow = true;
+    scene.add(shoulder);
   }
   const lineMat = new THREE.MeshStandardMaterial({ color: 0xe9dfb9, roughness: .8 });
   for (let z = 4; z > -length + 5; z -= 12) {
     const dash = new THREE.Mesh(new THREE.BoxGeometry(.13, .025, 5.5), lineMat);
-    dash.position.set(0, .018, z); scene.add(dash);
+    dash.position.set(0, .018, z);
+    scene.add(dash);
   }
   const black = new THREE.MeshStandardMaterial({ color: 0x171b1d, roughness: .8 });
   const yellow = new THREE.MeshStandardMaterial({ color: 0xf2c52e, roughness: .7 });
   for (let z = 2, i = 0; z > -length + 8; z -= 4, i++) {
     const post = new THREE.Mesh(new THREE.BoxGeometry(.2, .95, .22), i % 2 ? black : yellow);
-    post.position.set(4.1, .48, z); post.castShadow = true; scene.add(post);
+    post.position.set(4.1, .48, z);
+    post.castShadow = true;
+    scene.add(post);
     const rail = new THREE.Mesh(new THREE.BoxGeometry(.2, .2, 4.05), i % 2 ? yellow : black);
-    rail.position.set(4.1, .91, z - 1.8); rail.castShadow = true; scene.add(rail);
+    rail.position.set(4.1, .91, z - 1.8);
+    rail.castShadow = true;
+    scene.add(rail);
   }
   return { endZ: -length + 12 };
 }
