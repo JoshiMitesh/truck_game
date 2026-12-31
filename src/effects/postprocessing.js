@@ -262,6 +262,68 @@ class DepthOfFieldPass {
   dispose(){this.depthTarget.dispose();this.depthMaterial.dispose();this.quad.geometry.dispose();this.material.dispose();}
 }
 
+
+class CinematicGradePass {
+  constructor(settings) {
+    this.needsSwap = true; this.clear = false; this.renderToScreen = false;
+    this.time = 0;
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+    this.material = new THREE.ShaderMaterial({
+      uniforms: {
+        tDiffuse: { value: null },
+        uTime: { value: 0 },
+        uSaturation: { value: settings.gradeSaturation ?? 1.15 },
+        uContrast: { value: settings.gradeContrast ?? 1.08 },
+        uVignette: { value: settings.gradeVignette ?? 0.18 },
+        uGrain: { value: settings.gradeGrain ?? 0.012 },
+        uShadowTint: { value: new THREE.Color(0.035,0.075,0.13) },
+        uHighlightTint: { value: new THREE.Color(0.12,0.055,0.018) }
+      },
+      vertexShader: 'varying vec2 vUv;\nvoid main(){vUv=uv;gl_Position=vec4(position,1.0);}',
+      fragmentShader: [
+        'uniform sampler2D tDiffuse;',
+        'uniform float uTime; uniform float uSaturation; uniform float uContrast;',
+        'uniform float uVignette; uniform float uGrain;',
+        'uniform vec3 uShadowTint; uniform vec3 uHighlightTint;',
+        'varying vec2 vUv;',
+        'float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7))+uTime*17.13)*43758.5453);}',
+        'void main(){',
+        'vec3 color=texture2D(tDiffuse,vUv).rgb;',
+        'float luma=dot(color,vec3(0.2126,0.7152,0.0722));',
+        'float shadowMask=1.0-smoothstep(0.08,0.58,luma);',
+        'float highlightMask=smoothstep(0.38,0.92,luma);',
+        'color+=uShadowTint*shadowMask*0.42;',
+        'color+=uHighlightTint*highlightMask*0.48;',
+        'float luminance=dot(color,vec3(0.2126,0.7152,0.0722));',
+        'color=mix(vec3(luminance),color,uSaturation);',
+        'color=(color-vec3(0.18))*uContrast+vec3(0.18);',
+        // A gentle toe lift protects dark paint, tyre and chassis detail.
+        'color=max(color,vec3(0.012));',
+        'vec2 centered=vUv-0.5;',
+        'float vignette=1.0-uVignette*smoothstep(0.22,0.78,dot(centered,centered)*1.55);',
+        'color*=vignette;',
+        'float grain=(hash(gl_FragCoord.xy)-0.5)*uGrain;',
+        'color+=vec3(grain);',
+        'gl_FragColor=vec4(clamp(color,0.0,1.0),1.0);',
+        '}'
+      ].join('\n'),
+      depthTest: false, depthWrite: false, toneMapped: false
+    });
+    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2,2),this.material);
+    this.quad.frustumCulled=false; this.scene.add(this.quad);
+  }
+  render(renderer,writeBuffer,readBuffer,deltaTime) {
+    this.time += deltaTime || 0.016;
+    this.material.uniforms.tDiffuse.value=readBuffer.texture;
+    this.material.uniforms.uTime.value=this.time;
+    renderer.setRenderTarget(this.renderToScreen?null:writeBuffer);
+    renderer.render(this.scene,this.camera);
+  }
+  setSize() {}
+  dispose(){this.quad.geometry.dispose();this.material.dispose();}
+}
+
 export function setupPostProcessing(renderer, scene, camera, settings, headlights = []) {
   if (!settings.postProcessing) {
     return { render: () => renderer.render(scene, camera), setSize: () => {}, dispose() {} };
@@ -286,10 +348,12 @@ export function setupPostProcessing(renderer, scene, camera, settings, headlight
   composer.addPass(fogPass);
   composer.addPass(dofPass);
   composer.addPass(new OutputPass());
+  const gradePass = new CinematicGradePass(settings);
+  composer.addPass(gradePass);
   return {
     render: () => composer.render(),
     setSize: (w, h) => { composer.setSize(w, h); dofPass.setSize(w, h); },
     setFocus: (distance, strength) => dofPass.setFocus(distance, strength),
-    dispose: () => { fogPass.dispose(); dofPass.dispose(); composer.dispose(); }
+    dispose: () => { fogPass.dispose(); dofPass.dispose(); gradePass.dispose(); composer.dispose(); }
   };
 }
