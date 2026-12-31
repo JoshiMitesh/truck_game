@@ -163,6 +163,7 @@ export function createCliffs(scene) {
   valley.receiveShadow = true;
   scene.add(valley);
 
+  const snowCaps = [];
   const ridgeMats = [0x6d8790, 0x879da4, 0xa9b8bc, 0xd5e0e1]
     .map(color => new THREE.MeshStandardMaterial({ color, roughness: 1 }));
   for (let i = 0; i < 18; i++) {
@@ -185,7 +186,11 @@ export function createCliffs(scene) {
       snow.rotation.y = peak.rotation.y;
       snow.castShadow = true;
       snow.receiveShadow = true;
+      snowCaps.push(snow);
       scene.add(snow);
     }
   }
+  function setSeason(name) { snowCaps.forEach(snow => { snow.visible = name === 'winter'; }); }
+  setSeason('winter');
+  return { setSeason };
 }
