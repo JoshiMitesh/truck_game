@@ -91,6 +91,15 @@ function industrialEdge(scene, z) {
 }
 export function createRegions(scene) {
   // Continuous terrain under the highway removes the floating-bridge appearance.
+  const continuousBase = new THREE.Mesh(
+    new THREE.PlaneGeometry(900, 5700),
+    mats.rural
+  );
+  continuousBase.rotation.x = -Math.PI / 2;
+  continuousBase.position.set(0, -0.48, -2788);
+  continuousBase.receiveShadow = true;
+  scene.add(continuousBase);
+
   const groundSections = [
     { z: -690, length: 1380, material: mats.rural },
     { z: -1940, length: 1120, material: mats.field },
