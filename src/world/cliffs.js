@@ -49,7 +49,7 @@ function createCrackNormalMap() {
       else if (dist < second) second = dist;
     }
     const edge = Math.max(0, second - first);
-    return Math.exp(-edge * 95);
+    return 1 - Math.exp(-edge * 95);
   };
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     heights[y * size + x] = crackField(x / size, y / size);
@@ -95,7 +95,7 @@ function createDisplacedCliff() {
       const y = v * localHeight;
       const displacement = cliffDisplacement(z, y);
       // The cliff face is set just outside the road shoulder and folds outward.
-      const x = -8.15 + displacement;
+      const x = -10.3 + displacement;
       positions.push(x, y, z);
       uvs.push(u * 5, v * 18);
     }
