@@ -32,6 +32,9 @@ export const SETTINGS = {
   waterSprayParticleCount: 1800,
   waterSprayBaseRate: 180,
   roadReflectionResolution: 0.6,
+  volumetricFogDensity: 0.035,
+  heightFogDensity: 0.018,
+  heightFogFalloff: 0.22,
   toneMappingExposure: 0.9,
   hdrBackgroundBlur: 0,
   reflectionTravelRate: 0.0035
