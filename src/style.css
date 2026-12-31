@@ -10,3 +10,10 @@ canvas { display: block; }
 #fps { top: 15px; right: 15px; font-family: ui-monospace, monospace; }
 #camera-label { right: 15px; bottom: 16px; }
 #hint { left: 50%; bottom: 16px; transform: translateX(-50%); white-space: nowrap; }
+
+#level-hud { position: fixed; z-index: 2; top: 20px; left: 50%; transform: translateX(-50%); width: min(260px, 38vw); padding: 10px 12px; color: #fff; background: #14232dcc; border: 1px solid #ffffff30; border-radius: 8px; text-shadow: 0 1px 5px #0008; pointer-events: none; }
+.level-heading { display: flex; justify-content: space-between; gap: 12px; font-size: 11px; font-weight: 800; letter-spacing: .1em; }
+#level-difficulty { color: #f4d36a; }
+.level-track { height: 5px; margin-top: 8px; overflow: hidden; border-radius: 5px; background: #ffffff35; }
+#level-progress { width: 0%; height: 100%; background: linear-gradient(90deg, #e4b84c, #f4e4a0); transition: width .15s linear; }
+#level-distance { margin-top: 5px; text-align: right; font-size: 10px; opacity: .85; }
