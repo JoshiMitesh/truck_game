@@ -4,7 +4,13 @@ export const SETTINGS = {
   antialias: true,
   toneMapping: true,
   fog: true,
-  postProcessing: false,
+  postProcessing: true,
+  ambientOcclusion: true,
+  aoAreaRadius: 3.0, // broad contact reach under the truck (metres)
+  aoDetailRadius: 0.5, // intended close-detail scale (metres)
+  aoMinDistance: 0.005,
+  aoMaxDistance: 3.0,
+  aoSamples: 32,
   shadowMapSize: 2048,
   pixelRatioLimit: 1.75,
   roadLength: 560,
