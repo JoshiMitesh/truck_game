@@ -92,6 +92,29 @@ const levelNameEl = document.querySelector('#level-name');
 const levelDifficultyEl = document.querySelector('#level-difficulty');
 const levelProgressEl = document.querySelector('#level-progress');
 const levelDistanceEl = document.querySelector('#level-distance');
+const musicPanel = document.querySelector('#music-panel');
+const musicToggle = document.querySelector('#music-toggle');
+const musicMinimize = document.querySelector('#music-minimize');
+const musicClose = document.querySelector('#music-close');
+const musicOpen = document.querySelector('#music-open');
+function showMusicPanel() {
+  if (!musicPanel) return;
+  musicPanel.hidden = false;
+  musicPanel.classList.remove('is-minimized');
+  musicToggle?.setAttribute('aria-expanded', 'true');
+}
+function hideMusicPanel() {
+  if (!musicPanel) return;
+  musicPanel.hidden = true;
+  musicToggle?.setAttribute('aria-expanded', 'false');
+}
+musicToggle?.addEventListener('click', () => {
+  if (musicPanel?.hidden) showMusicPanel();
+  else hideMusicPanel();
+});
+musicMinimize?.addEventListener('click', () => musicPanel?.classList.toggle('is-minimized'));
+musicClose?.addEventListener('click', hideMusicPanel);
+musicOpen?.addEventListener('click', () => window.open('https://www.truckdrivermusic.in/', '_blank', 'noopener,noreferrer'));
 const hornButton = document.querySelector('#horn-button');
 const soundButton = document.querySelector('#sound-button');
 let soundEnabled = true;
