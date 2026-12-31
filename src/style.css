@@ -36,3 +36,26 @@ canvas { display: block; }
 }
 #horn-button span { opacity: .72; margin-left: 7px; font-size: 11px; }
 #horn-button:active { transform: translateY(2px); filter: brightness(1.2); }
+
+
+#sound-button {
+  position: fixed;
+  right: 132px;
+  bottom: 28px;
+  z-index: 20;
+  border: 1px solid rgba(255,255,255,.65);
+  border-radius: 999px;
+  padding: 13px 15px;
+  color: #fff;
+  background: rgba(20,35,45,.88);
+  box-shadow: 0 5px 18px rgba(0,0,0,.28);
+  font: 800 11px/1 system-ui, sans-serif;
+  letter-spacing: .08em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#sound-button:active { transform: translateY(2px); }
+@media (max-width: 520px) {
+  #sound-button { right: 118px; bottom: 22px; padding: 12px 11px; }
+  #horn-button { right: 14px; bottom: 22px; padding: 12px 15px; }
+}
