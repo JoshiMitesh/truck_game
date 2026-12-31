@@ -11,6 +11,7 @@ import { createVegetation } from './world/vegetation.js';
 import { createDhaba } from './world/dhaba.js';
 import { createTruck } from './vehicle/truck.js';
 import { createWaterSpray } from './vehicle/water-spray.js';
+import { createLevels } from './world/levels.js';
 import { setupPostProcessing } from './effects/postprocessing.js';
 
 const scene = new THREE.Scene();
@@ -46,6 +47,7 @@ const { truck, wheels, headlights } = createTruck(scene);
 const pipeline = setupPostProcessing(renderer, scene, camera, SETTINGS, headlights);
 const rain = createRain(scene);
 const waterSpray = createWaterSpray(scene, SETTINGS);
+const levelSystem = createLevels(scene);
 
 const keys = new Set();
 const cameraModes = ['CHASE', 'FRONT', 'LOW WHEEL'];
@@ -67,6 +69,10 @@ const speedEl = document.querySelector('#speed');
 const fpsEl = document.querySelector('#fps');
 const cameraEl = document.querySelector('#camera-label');
 const hintEl = document.querySelector('#hint');
+const levelNameEl = document.querySelector('#level-name');
+const levelDifficultyEl = document.querySelector('#level-difficulty');
+const levelProgressEl = document.querySelector('#level-progress');
+const levelDistanceEl = document.querySelector('#level-distance');
 
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
@@ -170,6 +176,13 @@ function update(dt) {
   pipeline.setFocus(camera.position.distanceTo(truckFocusPoint), cameraMode === 0 ? SETTINGS.dofDrivingStrength : SETTINGS.dofCloseupStrength);
   rain.update(camera, dt);
   waterSpray.update(dt, speed, truck);
+  const levelState = levelSystem.update(truck.position, dt);
+  levelNameEl.textContent = 'LEVEL ' + levelState.level + ' / 10';
+  levelDifficultyEl.textContent = levelState.difficulty;
+  levelProgressEl.style.width = (levelState.distanceIntoLevel / levelState.levelLength * 100).toFixed(1) + '%';
+  levelDistanceEl.textContent = Math.floor(levelState.distanceIntoLevel) + ' / ' + levelState.levelLength + ' m';
+  if (levelState.justAdvanced) hintEl.textContent = 'LEVEL ' + levelState.level + ' — ' + levelState.difficulty + ' ROUTE';
+  if (levelState.collision) { speed = 0; hintEl.textContent = 'ROCK IMPACT — STEER AROUND ROAD HAZARDS'; }
   if (SETTINGS.environmentMap) scene.environmentRotation.y = truck.position.z * SETTINGS.reflectionTravelRate;
   headlights.forEach(light => {
     light.position.set(light.userData.offsetX, .92, 3.35);
