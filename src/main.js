@@ -10,6 +10,7 @@ import { createLights } from './world/lights.js';
 import { createVegetation } from './world/vegetation.js';
 import { createDhaba } from './world/dhaba.js';
 import { createTruck } from './vehicle/truck.js';
+import { createWaterSpray } from './vehicle/water-spray.js';
 import { setupPostProcessing } from './effects/postprocessing.js';
 
 const scene = new THREE.Scene();
@@ -47,6 +48,7 @@ const sunLight = createLights(scene);
 const pipeline = setupPostProcessing(renderer, scene, camera, SETTINGS);
 const { truck, wheels, headlights } = createTruck(scene);
 const rain = createRain(scene);
+const waterSpray = createWaterSpray(scene, SETTINGS);
 
 const keys = new Set();
 const cameraModes = ['CHASE', 'FRONT', 'LOW WHEEL']; let cameraMode = 0;
@@ -95,6 +97,7 @@ function update(dt) {
   camLook.lerp(desiredLook, 1 - Math.exp(-5.5 * dt));
   camera.position.copy(camPos); camera.lookAt(camLook);
   rain.update(camera, dt);
+  waterSpray.update(dt, speed, truck);
   if (SETTINGS.environmentMap) scene.environmentRotation.y = truck.position.z * SETTINGS.reflectionTravelRate;
   // Headlight beams are attached to the truck and point along its forward (+Z) axis.
   headlights.forEach(light => { light.position.set(light.userData.offsetX, .92, 3.35); light.target.position.set(light.userData.offsetX, .25, 34); });
