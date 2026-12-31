@@ -197,7 +197,7 @@ function update(dt) {
   pipeline.setFocus(camera.position.distanceTo(truckFocusPoint), cameraMode === 0 ? SETTINGS.dofDrivingStrength : SETTINGS.dofCloseupStrength);
   const trafficCollision = traffic.update(truck.position, speed, dt);
   if (trafficCollision) {
-    speed = Math.min(speed, 0.8);
+    speed = 0;
     hintEl.textContent = 'COLLISION — BRAKE AND STEER CLEAR';
     truck.position.x += trafficCollision.opposing ? 0.18 : -0.18;
   }
