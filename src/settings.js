@@ -7,7 +7,6 @@ export const SETTINGS = {
   postProcessing: true,
   ambientOcclusion: true,
   aoAreaRadius: 3.0, // broad contact reach under the truck (metres)
-  aoDetailRadius: 0.5, // intended close-detail scale (metres)
   aoMinDistance: 0.005,
   aoMaxDistance: 3.0,
   aoSamples: 32,
