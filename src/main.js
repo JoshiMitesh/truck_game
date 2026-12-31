@@ -10,6 +10,7 @@ import { createLights } from './world/lights.js';
 import { createVegetation } from './world/vegetation.js';
 import { createDhaba } from './world/dhaba.js';
 import { createTruck } from './vehicle/truck.js';
+import { createTraffic } from './vehicle/traffic.js';
 import { createWaterSpray } from './vehicle/water-spray.js';
 import { createLevels } from './world/levels.js';
 import { setupPostProcessing } from './effects/postprocessing.js';
@@ -44,6 +45,8 @@ const vegetation = createVegetation(scene);
 createDhaba(scene);
 const lighting = createLights(scene);
 const { truck, wheels, headlights } = createTruck(scene);
+const traffic = createTraffic(scene);
+truck.position.x = 2.8;
 const pipeline = setupPostProcessing(renderer, scene, camera, SETTINGS, headlights);
 const rain = createRain(scene);
 const waterSpray = createWaterSpray(scene, SETTINGS);
@@ -156,7 +159,7 @@ function update(dt) {
   // Move along the truck's actual heading, rather than sliding sideways.
   truck.position.x += Math.sin(heading) * speed * dt;
   truck.position.z += Math.cos(heading) * speed * dt;
-  truck.position.x = THREE.MathUtils.clamp(truck.position.x, -2.65, 2.65);
+  truck.position.x = THREE.MathUtils.clamp(truck.position.x, 0.85, 4.75);
   for (const item of wheels) {
     item.wheel.rotation.x -= speed * dt / 0.48;
     if (item.front) item.steering.rotation.y = steer;
@@ -188,6 +191,7 @@ function update(dt) {
   camera.lookAt(camLook);
   const truckFocusPoint = truck.position.clone().add(new THREE.Vector3(0, 1.45, 0));
   pipeline.setFocus(camera.position.distanceTo(truckFocusPoint), cameraMode === 0 ? SETTINGS.dofDrivingStrength : SETTINGS.dofCloseupStrength);
+  traffic.update(truck.position.z, speed, dt);
   rain.update(camera, dt);
   waterSpray.update(dt, speed, truck);
   const levelState = levelSystem.update(truck.position, dt);
