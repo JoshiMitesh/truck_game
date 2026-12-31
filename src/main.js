@@ -13,6 +13,7 @@ import { createTruck } from './vehicle/truck.js';
 import { createTraffic } from './vehicle/traffic.js';
 import { createWaterSpray } from './vehicle/water-spray.js';
 import { createLevels } from './world/levels.js';
+import { playIndianTruckHorn } from './vehicle/horn.js';
 import { setupPostProcessing } from './effects/postprocessing.js';
 
 const scene = new THREE.Scene();
@@ -89,12 +90,15 @@ const levelNameEl = document.querySelector('#level-name');
 const levelDifficultyEl = document.querySelector('#level-difficulty');
 const levelProgressEl = document.querySelector('#level-progress');
 const levelDistanceEl = document.querySelector('#level-distance');
+const hornButton = document.querySelector('#horn-button');
+hornButton?.addEventListener('pointerdown', event => { event.preventDefault(); playIndianTruckHorn(); });
 applySeason('summer');
 
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   keys.add(k);
+  if (k === 'h' && !e.repeat) playIndianTruckHorn();
   if (k === 'c' && !e.repeat) {
     cameraMode = (cameraMode + 1) % cameraModes.length;
     cameraOrbitActive = false;
@@ -191,7 +195,12 @@ function update(dt) {
   camera.lookAt(camLook);
   const truckFocusPoint = truck.position.clone().add(new THREE.Vector3(0, 1.45, 0));
   pipeline.setFocus(camera.position.distanceTo(truckFocusPoint), cameraMode === 0 ? SETTINGS.dofDrivingStrength : SETTINGS.dofCloseupStrength);
-  traffic.update(truck.position.z, speed, dt);
+  const trafficCollision = traffic.update(truck.position, speed, dt);
+  if (trafficCollision) {
+    speed = Math.min(speed, 0.8);
+    hintEl.textContent = 'COLLISION — BRAKE AND STEER CLEAR';
+    truck.position.x += trafficCollision.opposing ? 0.18 : -0.18;
+  }
   rain.update(camera, dt);
   waterSpray.update(dt, speed, truck);
   const levelState = levelSystem.update(truck.position, dt);
