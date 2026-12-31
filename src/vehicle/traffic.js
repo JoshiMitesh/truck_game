@@ -59,14 +59,14 @@ export function createTraffic(scene) {
     const opposing = i < 7;
     const type = types[i];
     const vehicle = makeVehicle(type, i);
-    vehicle.position.set(opposing ? -3.0 : 1.3, 0, opposing ? -95 - i * 112 : -180 - (i - 7) * 165);
+    vehicle.position.set(opposing ? -3.0 : 2.8, 0, opposing ? -95 - i * 112 : -180 - (i - 7) * 165);
     vehicle.rotation.y = opposing ? 0 : Math.PI;
     scene.add(vehicle);
     vehicles.push({
       group: vehicle,
       opposing,
       speed: opposing ? 13 + (i % 4) * 2.2 : 10 + (i % 3) * 1.5,
-      laneX: opposing ? -3.0 : 1.3,
+      laneX: opposing ? -3.0 : 2.8,
       type,
       length: type === 'bus' ? 9.2 : type === 'truck' ? 7.5 : type === 'suv' ? 4.6 : 4.1,
       width: type === 'bus' || type === 'truck' ? 2.35 : type === 'suv' ? 1.95 : 1.78,
@@ -89,7 +89,9 @@ export function createTraffic(scene) {
         collision = { type: item.type, opposing: item.opposing, vehicle: item.group };
         item.hitCooldown = 1.8;
         // A small impact recoil separates the traffic vehicle to avoid repeated overlap.
-        item.group.position.z += item.opposing ? -longitudinalContact * 0.8 : longitudinalContact * 0.8;
+        item.group.position.z = item.opposing
+          ? truckPosition.z + longitudinalContact + 2
+          : truckPosition.z - longitudinalContact - 2;
       }
       if (item.group.position.z > truckPosition.z + 75) {
         item.group.position.z = truckPosition.z - 650 - Math.random() * 300;
