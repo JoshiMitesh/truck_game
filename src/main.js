@@ -53,6 +53,13 @@ let cameraMode = 0;
 let speed = 0;
 let steer = 0;
 let heading = Math.PI;
+let cameraOrbitActive = false;
+let cameraYaw = 0;
+let cameraPitch = 0.24;
+let cameraDistance = 11;
+let pointerDragging = false;
+let lastPointerX = 0;
+let lastPointerY = 0;
 const camPos = new THREE.Vector3(0, 5, 11);
 const camLook = new THREE.Vector3(0, 1.5, -9);
 const clock = new THREE.Clock();
@@ -67,11 +74,46 @@ addEventListener('keydown', e => {
   keys.add(k);
   if (k === 'c' && !e.repeat) {
     cameraMode = (cameraMode + 1) % cameraModes.length;
+    cameraOrbitActive = false;
+    cameraYaw = 0;
+    cameraPitch = 0.24;
+    cameraDistance = cameraMode === 0 ? 11 : 7;
     cameraEl.textContent = cameraModes[cameraMode] + ' CAMERA';
   }
 });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
-addEventListener('blur', () => keys.clear());
+addEventListener('blur', () => { keys.clear(); pointerDragging = false; });
+
+const canvas = renderer.domElement;
+canvas.style.touchAction = 'none';
+canvas.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  pointerDragging = true;
+  lastPointerX = e.clientX;
+  lastPointerY = e.clientY;
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => {
+  if (!pointerDragging) return;
+  const dx = e.clientX - lastPointerX;
+  const dy = e.clientY - lastPointerY;
+  lastPointerX = e.clientX;
+  lastPointerY = e.clientY;
+  cameraOrbitActive = true;
+  cameraYaw -= dx * 0.006;
+  cameraPitch = THREE.MathUtils.clamp(cameraPitch + dy * 0.004, -0.12, 1.05);
+});
+function handleCameraWheel(e) {
+  e.preventDefault();
+  cameraOrbitActive = true;
+  // Two-finger touchpad scroll or mouse wheel adjusts orbit and zoom.
+  cameraYaw -= e.deltaX * 0.0025;
+  cameraPitch = THREE.MathUtils.clamp(cameraPitch + e.deltaY * 0.0018, -0.12, 1.05);
+  if (e.ctrlKey) cameraDistance = THREE.MathUtils.clamp(cameraDistance + e.deltaY * 0.025, 5.5, 22);
+}
+canvas.addEventListener('wheel', handleCameraWheel, { passive: false });
+canvas.addEventListener('pointerup', () => { pointerDragging = false; });
+canvas.addEventListener('pointercancel', () => { pointerDragging = false; });
 
 function update(dt) {
   const throttle = keys.has('w') || keys.has('arrowup');
@@ -101,7 +143,16 @@ function update(dt) {
   }
 
   let desiredPos, desiredLook;
-  if (cameraMode === 0) {
+  if (cameraOrbitActive) {
+    const target = truck.position.clone().add(new THREE.Vector3(0, 1.35, 0));
+    const horizontal = cameraDistance * Math.cos(cameraPitch);
+    desiredPos = new THREE.Vector3(
+      target.x + Math.sin(cameraYaw) * horizontal,
+      target.y + Math.sin(cameraPitch) * cameraDistance,
+      target.z + Math.cos(cameraYaw) * horizontal
+    );
+    desiredLook = target;
+  } else if (cameraMode === 0) {
     desiredPos = new THREE.Vector3(truck.position.x, 5.2, truck.position.z + 11);
     desiredLook = new THREE.Vector3(truck.position.x, 1.4, truck.position.z - 9);
   } else if (cameraMode === 1) {
