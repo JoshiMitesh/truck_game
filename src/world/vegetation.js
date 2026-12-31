@@ -22,4 +22,18 @@ export function createVegetation(scene) {
     dummy.rotation.set(0, Math.random() * Math.PI, 0); dummy.scale.setScalar(.5 + Math.random() * .9); dummy.updateMatrix(); grass.setMatrixAt(i, dummy.matrix);
   }
   scene.add(grass);
+  function setSeason(name) {
+    if (name === 'winter') {
+      leafMat.color.setHex(0x526b55);
+      grass.material.color.setHex(0x8a9875);
+    } else if (name === 'summer') {
+      leafMat.color.setHex(0x28613a);
+      grass.material.color.setHex(0x719447);
+    } else {
+      leafMat.color.setHex(0x153f32);
+      grass.material.color.setHex(0x3e6544);
+    }
+  }
+  setSeason('winter');
+  return { setSeason };
 }
