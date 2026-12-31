@@ -36,6 +36,10 @@ export const SETTINGS = {
   heightFogDensity: 0.018,
   heightFogFalloff: 0.22,
   dofDrivingStrength: 0.38,\n  dofCloseupStrength: 0.92,\n  dofMaxBlurPixels: 5.0,\n  dofBackgroundStart: 2.5,
+  gradeSaturation: 1.15,
+  gradeContrast: 1.08,
+  gradeVignette: 0.18,
+  gradeGrain: 0.012,
   toneMappingExposure: 0.9,
   hdrBackgroundBlur: 0,
   reflectionTravelRate: 0.0035
