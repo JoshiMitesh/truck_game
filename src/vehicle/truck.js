@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 export function createTruck(scene) {
   const truck = new THREE.Group();
-  const cabPaint = new THREE.MeshPhysicalMaterial({ color: 0x1679a5, metalness: 0.16, roughness: 0.38, clearcoat: 0.9, clearcoatRoughness: 0.15 });
-  const sidePaint = new THREE.MeshPhysicalMaterial({ color: 0x1679a5, metalness: 0.16, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.2 });
+  const cabPaint = new THREE.MeshPhysicalMaterial({ color: 0x1679a5, metalness: 0.16, roughness: 0.16, clearcoat: 1.0, clearcoatRoughness: 0.06 });
+  const sidePaint = new THREE.MeshPhysicalMaterial({ color: 0x1679a5, metalness: 0.16, roughness: 0.2, clearcoat: 0.85, clearcoatRoughness: 0.08 });
   const trim = new THREE.MeshStandardMaterial({ color: 0xe5e5dc, metalness: .3, roughness: .4 });
   const glass = new THREE.MeshPhysicalMaterial({ color: 0x8bb6c5, roughness: .18, metalness: .1, transparent: true, opacity: .78 });
   const tyre = new THREE.MeshStandardMaterial({ color: 0x17191a, roughness: .95 });
@@ -19,7 +19,7 @@ export function createTruck(scene) {
   for (const x of [-.83, .83]) {
     const lamp = new THREE.Mesh(new THREE.BoxGeometry(.35, .28, .12), new THREE.MeshStandardMaterial({ color: 0xffe7a2, emissive: 0xffd080, emissiveIntensity: 2.2 }));
     lamp.position.set(x, .88, 3.34); truck.add(lamp);
-    const beam = new THREE.SpotLight(0xffd6a0, 95, 48, Math.PI / 7, .42, 1.4);
+    const beam = new THREE.SpotLight(0xffd6a0, 145, 58, Math.PI / 6.5, .5, 1.25);
     beam.position.set(x, .92, 3.35); beam.userData.offsetX = x;
     beam.target.position.set(x, .25, 34);
     beam.castShadow = false;
