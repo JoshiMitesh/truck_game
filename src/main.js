@@ -37,17 +37,30 @@ scene.backgroundBlurriness = SETTINGS.hdrBackgroundBlur ?? 0;
 scene.backgroundIntensity = SETTINGS.hdrBackgroundIntensity ?? 0.42;
 pmremGenerator.dispose();
 
-createSky(scene);
+const sky = createSky(scene);
 const road = createRoad(scene, renderer, camera);
-createCliffs(scene);
-createVegetation(scene);
+const cliffs = createCliffs(scene);
+const vegetation = createVegetation(scene);
 createDhaba(scene);
-createLights(scene);
+const lighting = createLights(scene);
 const { truck, wheels, headlights } = createTruck(scene);
 const pipeline = setupPostProcessing(renderer, scene, camera, SETTINGS, headlights);
 const rain = createRain(scene);
 const waterSpray = createWaterSpray(scene, SETTINGS);
 const levelSystem = createLevels(scene);
+let currentSeason = 'winter';
+const seasonForLevel = level => level <= 3 ? 'winter' : level <= 6 ? 'summer' : 'monsoon';
+function applySeason(season) {
+  currentSeason = season;
+  sky.setSeason(season);
+  cliffs.setSeason(season);
+  vegetation.setSeason(season);
+  lighting.setSeason(season);
+  rain.setSeason(season);
+  const labels = { winter: 'WINTER — SNOWY HIMALAYAS', summer: 'SUMMER — CLEAR MOUNTAIN ROADS', monsoon: 'MONSOON — HEAVY HILL RAIN' };
+  hintEl.textContent = labels[season];
+}
+applySeason('winter');
 
 const keys = new Set();
 const cameraModes = ['CHASE', 'FRONT', 'LOW WHEEL'];
@@ -189,7 +202,7 @@ function update(dt) {
     light.target.position.set(light.userData.offsetX, .25, 34);
   });
   speedEl.innerHTML = Math.round(speed * 3.6) + ' <small>km/h</small>';
-  if (truck.position.z < -490) hintEl.textContent = 'PAHADI DHABA AHEAD';
+  if (truck.position.z < -490 && truck.position.z > -560) hintEl.textContent = 'PAHADI DHABA AHEAD';
 }
 
 let frames = 0;
