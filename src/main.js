@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import './style.css';
 import { SETTINGS } from './settings.js';
 import { createRoad } from './world/road.js';
@@ -26,14 +26,14 @@ document.body.appendChild(renderer.domElement);
 // reflections and image-based lighting. Keep the original HDR as the visible sky.
 const pmremGenerator = new THREE.PMREMGenerator(renderer);
 pmremGenerator.compileEquirectangularShader();
-const hdrTexture = await new HDRLoader().loadAsync('/kiara_9_dusk_1k.hdr');
+const hdrTexture = await new RGBELoader().loadAsync('/kiara_9_dusk_1k.hdr');
 hdrTexture.mapping = THREE.EquirectangularReflectionMapping;
 scene.background = hdrTexture;
 const envTarget = pmremGenerator.fromEquirectangular(hdrTexture);
 scene.environment = envTarget.texture;
 scene.environmentIntensity = SETTINGS.environmentIntensity;
 scene.backgroundBlurriness = SETTINGS.hdrBackgroundBlur ?? 0;
-hdrTexture.dispose();
+// Keep hdrTexture alive: it is also the visible scene.background.
 pmremGenerator.dispose();
 
 createSky(scene);
