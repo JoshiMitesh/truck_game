@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 import { SETTINGS } from '../settings.js';
 
 // Deterministic multi-scale noise keeps the wet pattern stable between runs.
@@ -108,10 +109,27 @@ function createRoadSurfaceMaps() {
   };
 }
 
-export function createRoad(scene) {
+export function createRoad(scene, renderer, camera) {
   const length = SETTINGS.roadLength;
   const centerZ = -length / 2 + 12;
   const maps = createRoadSurfaceMaps();
+  const reflectionScale = SETTINGS.roadReflectionResolution ?? 0.6;
+  const pixelRatio = Math.min(devicePixelRatio, SETTINGS.pixelRatioLimit);
+  const reflectionTargetWidth = Math.max(256, Math.floor(innerWidth * pixelRatio * reflectionScale));
+  const reflectionTargetHeight = Math.max(144, Math.floor(innerHeight * pixelRatio * reflectionScale));
+  const reflector = new Reflector(
+    new THREE.PlaneGeometry(SETTINGS.roadWidth, length),
+    {
+      clipBias: 0.003,
+      textureWidth: reflectionTargetWidth,
+      textureHeight: reflectionTargetHeight,
+      color: 0x777b82
+    }
+  );
+  reflector.rotation.x = -Math.PI / 2;
+  reflector.position.set(0, 0.006, centerZ);
+  reflector.updateMatrixWorld(true);
+
   const asphaltMaterial = new THREE.MeshStandardMaterial({
     color: 0x34383a,
     roughness: 1.0,
@@ -121,6 +139,47 @@ export function createRoad(scene) {
     normalScale: new THREE.Vector2(0.42, 0.42),
     metalness: 0.02
   });
+  const reflectionUniforms = {
+    tRoadReflection: { value: reflector.getRenderTarget().texture },
+    roadReflectionMatrix: { value: reflector.material.uniforms.textureMatrix.value },
+    roadReflectionTime: { value: 0 }
+  };
+  asphaltMaterial.onBeforeCompile = shader => {
+    shader.uniforms.tRoadReflection = reflectionUniforms.tRoadReflection;
+    shader.uniforms.roadReflectionMatrix = reflectionUniforms.roadReflectionMatrix;
+    shader.uniforms.roadReflectionTime = reflectionUniforms.roadReflectionTime;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>
+uniform mat4 roadReflectionMatrix;
+varying vec4 vRoadReflectionCoord;
+varying vec3 vRoadWorldPosition;`)
+      .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+vRoadReflectionCoord = roadReflectionMatrix * vec4(transformed, 1.0);
+vRoadWorldPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+uniform sampler2D tRoadReflection;
+uniform float roadReflectionTime;
+varying vec4 vRoadReflectionCoord;
+varying vec3 vRoadWorldPosition;`)
+      .replace('#include <opaque_fragment>', `
+vec2 roadReflectionUv = vRoadReflectionCoord.xy / max(vRoadReflectionCoord.w, 0.0001);
+vec2 rainRipple = vec2(
+  sin(vRoadWorldPosition.x * 4.1 + roadReflectionTime * 2.7),
+  cos(vRoadWorldPosition.z * 3.4 - roadReflectionTime * 2.2)
+) * 0.0017;
+vec3 roadReflectedColor = texture2D(tRoadReflection, roadReflectionUv + rainRipple).rgb;
+float roadPuddleMask = 1.0 - smoothstep(0.08, 0.48, roughnessFactor);
+float roadDampMask = 1.0 - smoothstep(0.50, 0.94, roughnessFactor);
+float roadViewGrazing = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 1.65);
+float roadReflectionStrength = max(roadPuddleMask * 0.78, roadDampMask * 0.12);
+roadReflectionStrength *= mix(0.48, 1.0, roadViewGrazing);
+roadReflectionStrength *= step(0.001, roadReflectionUv.x) * step(roadReflectionUv.x, 0.999)
+  * step(0.001, roadReflectionUv.y) * step(roadReflectionUv.y, 0.999);
+outgoingLight = mix(outgoingLight, roadReflectedColor, clamp(roadReflectionStrength, 0.0, 0.82));
+#include <opaque_fragment>`);
+  };
+  asphaltMaterial.customProgramCacheKey = () => 'wet-road-planar-reflection-v1';
   const asphalt = new THREE.Mesh(
     new THREE.PlaneGeometry(SETTINGS.roadWidth, length, 1, 1),
     asphaltMaterial
@@ -130,6 +189,27 @@ export function createRoad(scene) {
   asphalt.receiveShadow = true;
   asphalt.name = 'Wet asphalt with irregular puddles';
   scene.add(asphalt);
+
+  const updateReflection = time => {
+    reflectionUniforms.roadReflectionTime.value = time;
+    scene.updateMatrixWorld(true);
+    camera.updateMatrixWorld();
+    // Hide the road during the mirrored pass so the reflection contains the
+    // truck, lights, cliffs and scenery rather than the underside of asphalt.
+    asphalt.visible = false;
+    try {
+      reflector.onBeforeRender(renderer, scene, camera);
+    } finally {
+      asphalt.visible = true;
+    }
+  };
+  const resizeReflection = (width, height, ratio) => {
+    const scale = SETTINGS.roadReflectionResolution ?? 0.6;
+    reflector.getRenderTarget().setSize(
+      Math.max(256, Math.floor(width * ratio * scale)),
+      Math.max(144, Math.floor(height * ratio * scale))
+    );
+  };
 
   const shoulderMat = new THREE.MeshStandardMaterial({ color: 0x77766c, roughness: 0.72 });
   for (const x of [-4.65, 4.65]) {
@@ -156,5 +236,5 @@ export function createRoad(scene) {
     rail.castShadow = true;
     scene.add(rail);
   }
-  return { endZ: -length + 12 };
+  return { endZ: -length + 12, updateReflection, resizeReflection };
 }
