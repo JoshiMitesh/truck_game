@@ -13,7 +13,7 @@ export const SETTINGS = {
   shadowMapSize: 2048,
   pixelRatioLimit: 1.75,
   roadLength: 5600,
-  roadWidth: 8,
+  roadWidth: 12,
   treeCount: 180,
   grassCount: 1100,
   maxSpeed: 25,
