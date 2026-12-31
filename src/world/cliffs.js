@@ -124,7 +124,7 @@ function createDisplacedCliff() {
   const normalMap = createCrackNormalMap();
   const material = new THREE.MeshStandardMaterial({
     color: 0x69645b,
-    roughness: 0.96,
+    roughness: 0.28,
     metalness: 0.0,
     normalMap,
     normalScale: new THREE.Vector2(0.72, 0.72)
@@ -141,7 +141,7 @@ export function createCliffs(scene) {
   scene.add(cliff);
 
   // Low rocky scree at the foot of the displaced wall blends it into the shoulder.
-  const screeMat = new THREE.MeshStandardMaterial({ color: 0x514d46, roughness: 1 });
+  const screeMat = new THREE.MeshStandardMaterial({ color: 0x514d46, roughness: 0.32 });
   for (let i = 0; i < 34; i++) {
     const z = 4 - i * 16;
     const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 1), screeMat);
@@ -156,7 +156,7 @@ export function createCliffs(scene) {
 
   const valley = new THREE.Mesh(
     new THREE.PlaneGeometry(1000, 1000),
-    new THREE.MeshStandardMaterial({ color: 0x526b55, roughness: 1 })
+    new THREE.MeshStandardMaterial({ color: 0x526b55, roughness: 0.48 })
   );
   valley.rotation.x = -Math.PI / 2;
   valley.position.set(0, -24, -260);
