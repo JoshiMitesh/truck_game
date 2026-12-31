@@ -76,28 +76,55 @@ export function createTraffic(scene) {
 
   function update(truckPosition, playerSpeed, dt) {
     let collision = null;
+    // The player truck is approximately 7.7 m long and 2.4 m wide.
+    // Traffic boxes are aligned with the road (their only yaw is 0 or PI),
+    // so use conservative oriented-road AABBs with a small safety margin.
+    const playerHalfLength = 3.9;
+    const playerHalfWidth = 1.2;
     for (const item of vehicles) {
       item.hitCooldown = Math.max(0, item.hitCooldown - dt);
       const relativeSpeed = item.opposing ? item.speed + playerSpeed : playerSpeed - item.speed;
+      const previousZ = item.group.position.z;
       item.group.position.z += relativeSpeed * dt;
       item.group.position.x = item.laneX;
+
       const dx = Math.abs(item.group.position.x - truckPosition.x);
       const dz = Math.abs(item.group.position.z - truckPosition.z);
-      const lateralContact = (item.width + 2.35) * 0.5 + 0.18;
-      const longitudinalContact = (item.length + 7.5) * 0.5 + 0.65;
-      if (dx < lateralContact && dz < longitudinalContact && item.hitCooldown <= 0) {
-        collision = { type: item.type, opposing: item.opposing, vehicle: item.group };
-        item.hitCooldown = 1.8;
-        // A small impact recoil separates the traffic vehicle to avoid repeated overlap.
-        item.group.position.z = item.opposing
-          ? truckPosition.z + longitudinalContact + 2
-          : truckPosition.z - longitudinalContact - 2;
+      const halfWidth = (item.width + playerHalfWidth * 2) * 0.5;
+      const halfLength = (item.length + playerHalfLength * 2) * 0.5;
+      const overlaps = dx < halfWidth && dz < halfLength;
+
+      if (overlaps) {
+        // Separate the vehicle immediately along the road axis. Keep the
+        // other vehicle on the side it approached from, never inside the cab.
+        const side = item.opposing ? 1 : -1;
+        item.group.position.z = truckPosition.z + side * (halfLength + 0.35);
+        if (item.hitCooldown <= 0 && !collision) {
+          collision = {
+            type: item.type,
+            opposing: item.opposing,
+            vehicle: item.group,
+            impactSpeed: Math.abs(relativeSpeed)
+          };
+          item.hitCooldown = 1.25;
+        }
+      } else if (item.hitCooldown > 0) {
+        // While recovering from impact, maintain the separation gap even if
+        // frame timing briefly places the pair back inside the contact box.
+        const side = item.opposing ? 1 : -1;
+        const signedGap = (item.group.position.z - truckPosition.z) * side;
+        if (signedGap < halfLength + 0.25) {
+          item.group.position.z = truckPosition.z + side * (halfLength + 0.25);
+        }
       }
+
       if (item.group.position.z > truckPosition.z + 75) {
         item.group.position.z = truckPosition.z - 650 - Math.random() * 300;
+        item.hitCooldown = 0;
       }
       if (item.group.position.z < truckPosition.z - 1000) {
         item.group.position.z = truckPosition.z - 120 - Math.random() * 500;
+        item.hitCooldown = 0;
       }
     }
     return collision;
