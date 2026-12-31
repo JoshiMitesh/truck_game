@@ -147,23 +147,61 @@ function update(dt) {
   const brake = keys.has('s') || keys.has('arrowdown');
   const left = keys.has('a') || keys.has('arrowleft');
   const right = keys.has('d') || keys.has('arrowright');
-  if (throttle) speed += SETTINGS.acceleration * dt;
-  else speed -= SETTINGS.rollingDrag * dt;
-  if (brake) speed -= SETTINGS.braking * dt;
-  speed = THREE.MathUtils.clamp(speed, 0, SETTINGS.maxSpeed);
+  // Longitudinal dynamics: engine force, rolling resistance, aerodynamic drag,
+  // service brakes and gravity are integrated in metres/second.
+  const mass = SETTINGS.vehicleMass;
+  const engineAcceleration = throttle ? SETTINGS.engineForce / mass : 0;
+  const brakeAcceleration = brake ? SETTINGS.brakeForce / mass : 0;
+  const aeroAcceleration = SETTINGS.airDensity * SETTINGS.dragCoefficient
+    * SETTINGS.frontalArea * speed * speed / (2 * mass);
+  const rollingAcceleration = speed > 0.05 ? SETTINGS.rollingResistance * 9.81 : 0;
+  const gradeAngle = 0; // road grade is zero on this current straight road section.
+  const gradeAcceleration = 9.81 * Math.sin(gradeAngle);
+  const longitudinalAcceleration = engineAcceleration - brakeAcceleration
+    - aeroAcceleration - rollingAcceleration - gradeAcceleration;
+  speed = Math.max(0, speed + longitudinalAcceleration * dt);
+  speed = Math.min(speed, SETTINGS.maxSpeed);
 
-  // Speed-sensitive steering: strong response while parking, stable at road speed.
+  // Bicycle-model steering with a realistic speed-dependent steering lock.
   const steerInput = (left ? 1 : 0) - (right ? 1 : 0);
-  const steeringLimit = THREE.MathUtils.lerp(0.52, 0.22, speed / SETTINGS.maxSpeed);
-  steer = THREE.MathUtils.damp(steer, steerInput * steeringLimit, SETTINGS.steeringRate * 3.2, dt);
-  const wheelBase = 4.4;
-  if (speed > 0.02) heading += (speed / wheelBase) * Math.tan(steer) * dt;
-  truck.rotation.y = heading;
+  const steeringLimit = THREE.MathUtils.lerp(
+    SETTINGS.maxSteeringAngle,
+    SETTINGS.highSpeedSteeringAngle,
+    THREE.MathUtils.clamp(speed / SETTINGS.maxSpeed, 0, 1)
+  );
+  steer = THREE.MathUtils.damp(steer, steerInput * steeringLimit, SETTINGS.steeringResponse, dt);
+  const wheelBase = SETTINGS.wheelBase;
+  const yawRate = speed > 0.01 ? (speed / wheelBase) * Math.tan(steer) : 0;
+  const lateralAcceleration = speed * yawRate;
+  const gripLimit = SETTINGS.tyreGrip * 9.81;
+  const gripFactor = Math.min(1, gripLimit / Math.max(Math.abs(lateralAcceleration), 0.001));
+  heading += yawRate * gripFactor * dt;
 
-  // Move along the truck's actual heading, rather than sliding sideways.
+  // Integrate heading in world space. The small body lean is visual feedback
+  // from lateral acceleration, not an arcade sideways translation.
+  truck.rotation.y = heading;
+  const safeLateralAcceleration = lateralAcceleration * gripFactor;
+  const targetRoll = THREE.MathUtils.clamp(
+    -safeLateralAcceleration * SETTINGS.bodyRollGain,
+    -SETTINGS.maxBodyRoll,
+    SETTINGS.maxBodyRoll
+  );
+  truck.rotation.z = THREE.MathUtils.damp(truck.rotation.z, targetRoll, 4.2, dt);
+  const targetPitch = throttle ? -SETTINGS.accelerationPitch : brake ? SETTINGS.brakingPitch : 0;
+  truck.rotation.x = THREE.MathUtils.damp(truck.rotation.x, targetPitch, 3.2, dt);
+
   truck.position.x += Math.sin(heading) * speed * dt;
   truck.position.z += Math.cos(heading) * speed * dt;
-  truck.position.x = THREE.MathUtils.clamp(truck.position.x, 0.85, 4.75);
+
+  // A truck cannot drive through the road edge. Leaving the paved surface
+  // costs speed progressively rather than snapping the vehicle back.
+  const roadLimit = SETTINGS.roadWidth * 0.5 - SETTINGS.vehicleWidth * 0.5 - 0.25;
+  if (Math.abs(truck.position.x) > roadLimit) {
+    truck.position.x = THREE.MathUtils.clamp(truck.position.x, -roadLimit, roadLimit);
+    speed = Math.max(0, speed - SETTINGS.edgePenalty * dt);
+    steer *= 0.72;
+    hintEl.textContent = 'ROAD EDGE — SLOW DOWN';
+  }
   for (const item of wheels) {
     item.wheel.rotation.x -= speed * dt / 0.48;
     if (item.front) item.steering.rotation.y = steer;
