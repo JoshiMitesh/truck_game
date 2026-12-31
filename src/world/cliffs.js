@@ -154,17 +154,15 @@ export function createCliffs(scene) {
     scene.add(rock);
   }
 
-  const valley = new THREE.Mesh(
-    new THREE.PlaneGeometry(1000, 1000),
-    new THREE.MeshStandardMaterial({ color: 0x526b55, roughness: 0.48 })
-  );
+  const valleyMat = new THREE.MeshStandardMaterial({ color: 0x527c48, roughness: 0.88 });
+  const valley = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000), valleyMat);
   valley.rotation.x = -Math.PI / 2;
   valley.position.set(0, -24, -260);
   valley.receiveShadow = true;
   scene.add(valley);
 
   const snowCaps = [];
-  const ridgeMats = [0x6d8790, 0x879da4, 0xa9b8bc, 0xd5e0e1]
+  const ridgeMats = [0x416c4b, 0x527b51, 0x64875a, 0x77966a]
     .map(color => new THREE.MeshStandardMaterial({ color, roughness: 1 }));
   for (let i = 0; i < 18; i++) {
     const h = 48 + (i % 4) * 12;
@@ -186,11 +184,21 @@ export function createCliffs(scene) {
       snow.rotation.y = peak.rotation.y;
       snow.castShadow = true;
       snow.receiveShadow = true;
+      snow.visible = false;
       snowCaps.push(snow);
       scene.add(snow);
     }
   }
-  function setSeason(name) { snowCaps.forEach(snow => { snow.visible = name === 'winter'; }); }
-  setSeason('winter');
+  function setSeason(name) {
+    snowCaps.forEach(snow => { snow.visible = false; });
+    if (name === 'summer') {
+      valleyMat.color.setHex(0x527c48);
+      screeMat.color.setHex(0x625b4c);
+    } else {
+      valleyMat.color.setHex(0x294d3f);
+      screeMat.color.setHex(0x494e4b);
+    }
+  }
+  setSeason('summer');
   return { setSeason };
 }
