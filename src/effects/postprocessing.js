@@ -28,6 +28,7 @@ class VolumetricFogPass {
         uInvProjection: { value: camera.projectionMatrixInverse },
         uView: { value: camera.matrixWorldInverse },
         uCameraWorld: { value: camera.position },
+        uCameraWorldMatrix: { value: camera.matrixWorld },
         uLightPos: { value: [new THREE.Vector3(), new THREE.Vector3()] },
         uLightDir: { value: [new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 0, -1)] },
         uLightColor: { value: [new THREE.Color(0xffd6a0), new THREE.Color(0xffd6a0)] },
@@ -40,8 +41,11 @@ class VolumetricFogPass {
       fragmentShader: [
         'uniform sampler2D tDepth;',
         'uniform mat4 uInvProjection;',
+        'uniform sampler2D tDepth;',
+        'uniform mat4 uCameraWorldMatrix;',
         'uniform mat4 uView;',
         'uniform vec3 uCameraWorld;',
+        'uniform mat4 uCameraWorldMatrix;',
         'uniform vec3 uLightPos[2];',
         'uniform vec3 uLightDir[2];',
         'uniform vec3 uLightColor[2];',
@@ -56,7 +60,7 @@ class VolumetricFogPass {
         'vec4 clip=vec4(vUv*2.0-1.0,depth*2.0-1.0,1.0);',
         'vec4 viewEnd=uInvProjection*clip;',
         'viewEnd/=max(viewEnd.w,0.00001);',
-        'vec3 rayEnd=(inverse(uView)*vec4(viewEnd.xyz,1.0)).xyz;',
+        'vec3 rayEnd=(uCameraWorldMatrix*vec4(viewEnd.xyz,1.0)).xyz;',
         'vec3 ray=rayEnd-uCameraWorld;',
         'float rayLength=length(ray);',
         'vec3 rayDir=ray/max(rayLength,0.0001);',
@@ -86,7 +90,7 @@ class VolumetricFogPass {
     this.quad.frustumCulled = false;
     this.quadScene.add(this.quad);
     this.blurMaterial = new THREE.ShaderMaterial({
-      uniforms: { tDiffuse: { value: null }, tFog: { value: this.fogTarget.texture }, uTexel: { value: new THREE.Vector2(1 / width, 1 / height) }, uHeightDensity: { value: settings.heightFogDensity ?? 0.018 }, uHeightFalloff: { value: settings.heightFogFalloff ?? 0.22 }, uFogColor: { value: new THREE.Color(0x596575) }, uInvProjection: { value: camera.projectionMatrixInverse } },
+      uniforms: { tDiffuse: { value: null }, tFog: { value: this.fogTarget.texture }, uTexel: { value: new THREE.Vector2(1 / width, 1 / height) }, uHeightDensity: { value: settings.heightFogDensity ?? 0.018 }, uHeightFalloff: { value: settings.heightFogFalloff ?? 0.22 }, uFogColor: { value: new THREE.Color(0x596575) }, uInvProjection: { value: camera.projectionMatrixInverse }, tDepth: { value: null }, uCameraWorldMatrix: { value: camera.matrixWorld } },
       vertexShader: 'varying vec2 vUv;\nvoid main(){vUv=uv;gl_Position=vec4(position,1.0);}',
       fragmentShader: [
         'uniform sampler2D tDiffuse;',
@@ -108,10 +112,11 @@ class VolumetricFogPass {
         'fog+=texture2D(tFog,vUv-uTexel).rgb*0.075;',
         'fog+=texture2D(tFog,vUv+vec2(uTexel.x,-uTexel.y)).rgb*0.075;',
         'fog+=texture2D(tFog,vUv+vec2(-uTexel.x,uTexel.y)).rgb*0.075;',
-        'float depth=texture2D(tFog,vUv).a;',
-        'vec4 viewPos=uInvProjection*vec4(vUv*2.0-1.0,0.0,1.0);',
+        'float depth=texture2D(tDepth,vUv).x;',
+        'vec4 viewPos=uInvProjection*vec4(vUv*2.0-1.0,depth*2.0-1.0,1.0);',
         'viewPos/=max(viewPos.w,0.0001);',
-        'float heightWeight=exp(-max(viewPos.y+1.2,0.0)*uHeightFalloff);',
+        'vec3 worldPos=(uCameraWorldMatrix*vec4(viewPos.xyz,1.0)).xyz;',
+        'float heightWeight=exp(-max(worldPos.y+1.2,0.0)*uHeightFalloff);',
         'float distanceWeight=1.0-exp(-length(viewPos.xyz)*uHeightDensity);',
         'float heightFog=clamp(heightWeight*distanceWeight,0.0,0.58);',
         'vec3 color=base.rgb*(1.0-heightFog)+uFogColor*heightFog;',
@@ -134,6 +139,8 @@ class VolumetricFogPass {
     if (!depthTexture) {
       // Composer targets normally carry depth; fail soft if a renderer omits it.
       this.blurMaterial.uniforms.tDiffuse.value = readBuffer.texture;
+    this.blurMaterial.uniforms.tDepth.value = depthTexture;
+    this.blurMaterial.uniforms.uCameraWorldMatrix.value.copy(this.camera.matrixWorld);
       renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
       renderer.render(this.compositeScene, this.quadCamera);
       return;
@@ -143,6 +150,7 @@ class VolumetricFogPass {
     uniforms.uInvProjection.value.copy(this.camera.projectionMatrixInverse);
     uniforms.uView.value.copy(this.camera.matrixWorldInverse);
     uniforms.uCameraWorld.value.copy(this.camera.position);
+    uniforms.uCameraWorldMatrix.value.copy(this.camera.matrixWorld);
     uniforms.uTime.value = this.time;
     for (let i = 0; i < 2; i++) {
       const light = this.headlights[i];
