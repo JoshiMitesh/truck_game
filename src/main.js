@@ -5,6 +5,7 @@ import { SETTINGS } from './settings.js';
 import { createRoad } from './world/road.js';
 import { createCliffs } from './world/cliffs.js';
 import { createSky } from './world/sky.js';
+import { createRain } from './world/rain.js';
 import { createLights } from './world/lights.js';
 import { createVegetation } from './world/vegetation.js';
 import { createDhaba } from './world/dhaba.js';
@@ -33,6 +34,7 @@ const envTarget = pmremGenerator.fromEquirectangular(hdrTexture);
 scene.environment = envTarget.texture;
 scene.environmentIntensity = SETTINGS.environmentIntensity;
 scene.backgroundBlurriness = SETTINGS.hdrBackgroundBlur ?? 0;
+scene.backgroundIntensity = SETTINGS.hdrBackgroundIntensity ?? 0.42;
 // Keep hdrTexture alive: it is also the visible scene.background.
 pmremGenerator.dispose();
 
@@ -44,6 +46,7 @@ createDhaba(scene);
 const sunLight = createLights(scene);
 const pipeline = setupPostProcessing(renderer, scene, camera, SETTINGS);
 const { truck, wheels, headlights } = createTruck(scene);
+const rain = createRain(scene);
 
 const keys = new Set();
 const cameraModes = ['CHASE', 'FRONT', 'LOW WHEEL']; let cameraMode = 0;
@@ -91,6 +94,7 @@ function update(dt) {
   camPos.lerp(desiredPos, 1 - Math.exp(-4.5 * dt));
   camLook.lerp(desiredLook, 1 - Math.exp(-5.5 * dt));
   camera.position.copy(camPos); camera.lookAt(camLook);
+  rain.update(camera, dt);
   if (SETTINGS.environmentMap) scene.environmentRotation.y = truck.position.z * SETTINGS.reflectionTravelRate;
   // Headlight beams are attached to the truck and point along its forward (+Z) axis.
   headlights.forEach(light => { light.position.set(light.userData.offsetX, .92, 3.35); light.target.position.set(light.userData.offsetX, .25, 34); });
