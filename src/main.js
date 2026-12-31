@@ -60,7 +60,6 @@ function applySeason(season) {
   const labels = { winter: 'WINTER — SNOWY HIMALAYAS', summer: 'SUMMER — CLEAR MOUNTAIN ROADS', monsoon: 'MONSOON — HEAVY HILL RAIN' };
   hintEl.textContent = labels[season];
 }
-applySeason('winter');
 
 const keys = new Set();
 const cameraModes = ['CHASE', 'FRONT', 'LOW WHEEL'];
