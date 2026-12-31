@@ -29,6 +29,7 @@ export const SETTINGS = {
   environmentIntensity: 0.58,
   hdrBackgroundIntensity: 0.42,
   rainCount: 5000,
+  roadReflectionResolution: 0.6,
   toneMappingExposure: 0.9,
   hdrBackgroundBlur: 0,
   reflectionTravelRate: 0.0035
