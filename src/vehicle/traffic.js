@@ -67,22 +67,38 @@ export function createTraffic(scene) {
       opposing,
       speed: opposing ? 13 + (i % 4) * 2.2 : 10 + (i % 3) * 1.5,
       laneX: opposing ? -3.0 : 1.3,
-      type
+      type,
+      length: type === 'bus' ? 9.2 : type === 'truck' ? 7.5 : type === 'suv' ? 4.6 : 4.1,
+      width: type === 'bus' || type === 'truck' ? 2.35 : type === 'suv' ? 1.95 : 1.78,
+      hitCooldown: 0
     });
   }
 
-  function update(truckZ, playerSpeed, dt) {
+  function update(truckPosition, playerSpeed, dt) {
+    let collision = null;
     for (const item of vehicles) {
+      item.hitCooldown = Math.max(0, item.hitCooldown - dt);
       const relativeSpeed = item.opposing ? item.speed + playerSpeed : playerSpeed - item.speed;
       item.group.position.z += relativeSpeed * dt;
       item.group.position.x = item.laneX;
-      if (item.group.position.z > truckZ + 75) {
-        item.group.position.z = truckZ - 650 - Math.random() * 300;
+      const dx = Math.abs(item.group.position.x - truckPosition.x);
+      const dz = Math.abs(item.group.position.z - truckPosition.z);
+      const lateralContact = (item.width + 2.35) * 0.5 + 0.18;
+      const longitudinalContact = (item.length + 7.5) * 0.5 + 0.65;
+      if (dx < lateralContact && dz < longitudinalContact && item.hitCooldown <= 0) {
+        collision = { type: item.type, opposing: item.opposing, vehicle: item.group };
+        item.hitCooldown = 1.8;
+        // A small impact recoil separates the traffic vehicle to avoid repeated overlap.
+        item.group.position.z += item.opposing ? -longitudinalContact * 0.8 : longitudinalContact * 0.8;
       }
-      if (item.group.position.z < truckZ - 1000) {
-        item.group.position.z = truckZ - 120 - Math.random() * 500;
+      if (item.group.position.z > truckPosition.z + 75) {
+        item.group.position.z = truckPosition.z - 650 - Math.random() * 300;
+      }
+      if (item.group.position.z < truckPosition.z - 1000) {
+        item.group.position.z = truckPosition.z - 120 - Math.random() * 500;
       }
     }
+    return collision;
   }
   return { update, vehicles };
 }
