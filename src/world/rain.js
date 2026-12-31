@@ -40,6 +40,7 @@ export function createRain(scene) {
   setSeason('winter');
 
   function update(camera, dt) {
+    if (!drops.visible) return;
     const windX = 10.5 * dt;
     for (let i = 0; i < count; i++) {
       const p = particles[i];
