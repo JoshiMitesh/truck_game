@@ -15,9 +15,16 @@ export function createTruck(scene) {
   windshield.position.set(0, 2.12, 3.32); truck.add(windshield);
   const bumper = new THREE.Mesh(new THREE.BoxGeometry(2.38, .22, .25), trim);
   bumper.position.set(0, .55, 3.38); truck.add(bumper);
+  const headlights = [];
   for (const x of [-.83, .83]) {
-    const lamp = new THREE.Mesh(new THREE.BoxGeometry(.35, .28, .12), new THREE.MeshStandardMaterial({ color: 0xffe7a2, emissive: 0x332200 }));
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(.35, .28, .12), new THREE.MeshStandardMaterial({ color: 0xffe7a2, emissive: 0xffd080, emissiveIntensity: 2.2 }));
     lamp.position.set(x, .88, 3.34); truck.add(lamp);
+    const beam = new THREE.SpotLight(0xffd6a0, 95, 48, Math.PI / 7, .42, 1.4);
+    beam.position.set(x, .92, 3.35); beam.userData.offsetX = x;
+    beam.target.position.set(x, .25, 34);
+    beam.castShadow = false;
+    truck.add(beam, beam.target);
+    headlights.push(beam);
     const mirror = new THREE.Mesh(new THREE.BoxGeometry(.12, .4, .16), trim); mirror.position.set(x * 1.42, 2.05, 2.55); truck.add(mirror);
   }
   const wheels = [];
@@ -30,5 +37,5 @@ export function createTruck(scene) {
     steering.add(wheel); truck.add(steering); wheels.push({ steering, wheel, front: z > 0 });
   }
   truck.position.set(0, 0, 0); truck.rotation.y = Math.PI; scene.add(truck);
-  return { truck, wheels };
+  return { truck, wheels, headlights };
 }
