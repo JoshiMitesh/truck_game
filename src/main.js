@@ -14,6 +14,7 @@ import { createTraffic } from './vehicle/traffic.js';
 import { createWaterSpray } from './vehicle/water-spray.js';
 import { createLevels } from './world/levels.js';
 import { playIndianTruckHorn } from './vehicle/horn.js';
+import { createVehicleAudio } from './vehicle/audio.js';
 import { setupPostProcessing } from './effects/postprocessing.js';
 
 const scene = new THREE.Scene();
@@ -47,6 +48,7 @@ createDhaba(scene);
 const lighting = createLights(scene);
 const { truck, wheels, headlights } = createTruck(scene);
 const traffic = createTraffic(scene);
+const vehicleAudio = createVehicleAudio();
 truck.position.x = 2.8;
 const pipeline = setupPostProcessing(renderer, scene, camera, SETTINGS, headlights);
 const rain = createRain(scene);
@@ -91,14 +93,29 @@ const levelDifficultyEl = document.querySelector('#level-difficulty');
 const levelProgressEl = document.querySelector('#level-progress');
 const levelDistanceEl = document.querySelector('#level-distance');
 const hornButton = document.querySelector('#horn-button');
-hornButton?.addEventListener('pointerdown', event => { event.preventDefault(); playIndianTruckHorn(); });
+const soundButton = document.querySelector('#sound-button');
+let soundEnabled = true;
+soundButton?.addEventListener('pointerdown', event => {
+  event.preventDefault();
+  vehicleAudio.unlock();
+  soundEnabled = !soundEnabled;
+  vehicleAudio.setEnabled(soundEnabled);
+  soundButton.textContent = soundEnabled ? 'SOUND ON' : 'SOUND OFF';
+});
+hornButton?.addEventListener('pointerdown', event => { event.preventDefault(); vehicleAudio.unlock(); playIndianTruckHorn(); });
 applySeason('summer');
 
 addEventListener('keydown', e => {
+  vehicleAudio.unlock();
   const k = e.key.toLowerCase();
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   keys.add(k);
   if (k === 'h' && !e.repeat) playIndianTruckHorn();
+  if (k === 'm' && !e.repeat) {
+    soundEnabled = !soundEnabled;
+    vehicleAudio.setEnabled(soundEnabled);
+    if (soundButton) soundButton.textContent = soundEnabled ? 'SOUND ON' : 'SOUND OFF';
+  }
   if (k === 'c' && !e.repeat) {
     cameraMode = (cameraMode + 1) % cameraModes.length;
     cameraOrbitActive = false;
@@ -114,6 +131,7 @@ addEventListener('blur', () => { keys.clear(); pointerDragging = false; });
 const canvas = renderer.domElement;
 canvas.style.touchAction = 'none';
 canvas.addEventListener('pointerdown', e => {
+  vehicleAudio.unlock();
   if (e.button !== 0) return;
   pointerDragging = true;
   lastPointerX = e.clientX;
@@ -239,6 +257,7 @@ function update(dt) {
     hintEl.textContent = 'COLLISION — BRAKE AND STEER CLEAR';
     truck.position.x += trafficCollision.opposing ? 0.18 : -0.18;
   }
+  vehicleAudio.update(speed, throttle, brake, truck, traffic.vehicles);
   rain.update(camera, dt);
   waterSpray.update(dt, speed, truck);
   const levelState = levelSystem.update(truck.position, dt);
