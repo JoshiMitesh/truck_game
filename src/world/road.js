@@ -190,6 +190,17 @@ outgoingLight = mix(outgoingLight, roadReflectedColor, clamp(roadReflectionStren
   asphalt.name = 'Wet asphalt with irregular puddles';
   scene.add(asphalt);
 
+  function setSeason(name) {
+    const wet = name === 'monsoon';
+    asphaltMaterial.map = wet ? maps.map : null;
+    asphaltMaterial.roughnessMap = wet ? maps.roughnessMap : null;
+    asphaltMaterial.normalMap = wet ? maps.normalMap : null;
+    asphaltMaterial.roughness = wet ? 1.0 : 0.96;
+    asphaltMaterial.color.setHex(wet ? 0x34383a : 0x55595a);
+    asphaltMaterial.needsUpdate = true;
+  }
+  setSeason('summer');
+
   const updateReflection = time => {
     reflectionUniforms.roadReflectionTime.value = time;
     scene.updateMatrixWorld(true);
@@ -236,5 +247,5 @@ outgoingLight = mix(outgoingLight, roadReflectedColor, clamp(roadReflectionStren
     rail.castShadow = true;
     scene.add(rail);
   }
-  return { endZ: -length + 12, updateReflection, resizeReflection };
+  return { endZ: -length + 12, updateReflection, resizeReflection, setSeason };
 }
