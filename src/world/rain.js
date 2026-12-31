@@ -33,6 +33,12 @@ export function createRain(scene) {
   const position = new THREE.Vector3();
   scene.add(drops);
 
+  function setSeason(name) {
+    material.opacity = name === 'monsoon' ? 0.68 : 0;
+    drops.visible = name === 'monsoon';
+  }
+  setSeason('winter');
+
   function update(camera, dt) {
     const windX = 10.5 * dt;
     for (let i = 0; i < count; i++) {
@@ -51,5 +57,5 @@ export function createRain(scene) {
     }
     drops.instanceMatrix.needsUpdate = true;
   }
-  return { update, mesh: drops };
+  return { update, setSeason, mesh: drops };
 }
