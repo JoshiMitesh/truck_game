@@ -12,7 +12,7 @@ export const SETTINGS = {
   aoSamples: 32,
   shadowMapSize: 2048,
   pixelRatioLimit: 1.75,
-  roadLength: 560,
+  roadLength: 5600,
   roadWidth: 8,
   treeCount: 180,
   grassCount: 1100,
