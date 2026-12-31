@@ -17,6 +17,21 @@
     <div class="level-track"><div id="level-progress"></div></div>
     <div id="level-distance">0 / 560 m</div>
   </section>
+  <button id="music-toggle" type="button" aria-expanded="false">MUSIC</button>
+  <section id="music-panel" aria-label="Truck Driver Music player" hidden>
+    <header id="music-header">
+      <strong>TRUCK DRIVER MUSIC</strong>
+      <nav>
+        <button id="music-open" type="button" title="Open website in new tab">OPEN ↗</button>
+        <button id="music-minimize" type="button" aria-label="Minimize music player">—</button>
+        <button id="music-close" type="button" aria-label="Close music player">×</button>
+      </nav>
+    </header>
+    <iframe id="music-frame" title="Truck Driver Music website" src="https://www.truckdrivermusic.in/" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen" ></iframe>
+    <div id="music-fallback" hidden>
+      This website may block embedded viewing. Use <a href="https://www.truckdrivermusic.in/" target="_blank" rel="noopener noreferrer">Open Truck Driver Music in a new tab ↗</a>.
+    </div>
+  </section>
   <button id="sound-button" type="button" aria-label="Toggle vehicle sounds">SOUND ON</button>
   <button id="horn-button" type="button" aria-label="Sound truck horn">HORN <span>H</span></button>
   <div id="fps">FPS: --</div>
