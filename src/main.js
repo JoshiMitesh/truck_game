@@ -48,8 +48,8 @@ const pipeline = setupPostProcessing(renderer, scene, camera, SETTINGS, headligh
 const rain = createRain(scene);
 const waterSpray = createWaterSpray(scene, SETTINGS);
 const levelSystem = createLevels(scene);
-let currentSeason = 'winter';
-const seasonForLevel = level => level <= 3 ? 'winter' : level <= 6 ? 'summer' : 'monsoon';
+let currentSeason = null;
+const seasonForLevel = level => level <= 3 ? 'summer' : 'monsoon';
 function applySeason(season) {
   currentSeason = season;
   sky.setSeason(season);
@@ -57,7 +57,8 @@ function applySeason(season) {
   vegetation.setSeason(season);
   lighting.setSeason(season);
   rain.setSeason(season);
-  const labels = { winter: 'WINTER — SNOWY HIMALAYAS', summer: 'SUMMER — CLEAR MOUNTAIN ROADS', monsoon: 'MONSOON — HEAVY HILL RAIN' };
+  road.setSeason(season);
+  const labels = { summer: 'SUMMER — CLEAR MOUNTAIN ROADS', monsoon: 'MONSOON — HEAVY HILL RAIN' };
   hintEl.textContent = labels[season];
 }
 
@@ -85,6 +86,7 @@ const levelNameEl = document.querySelector('#level-name');
 const levelDifficultyEl = document.querySelector('#level-difficulty');
 const levelProgressEl = document.querySelector('#level-progress');
 const levelDistanceEl = document.querySelector('#level-distance');
+applySeason('summer');
 
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
@@ -193,6 +195,8 @@ function update(dt) {
   levelDifficultyEl.textContent = levelState.difficulty;
   levelProgressEl.style.width = (levelState.distanceIntoLevel / levelState.levelLength * 100).toFixed(1) + '%';
   levelDistanceEl.textContent = Math.floor(levelState.distanceIntoLevel) + ' / ' + levelState.levelLength + ' m';
+  const desiredSeason = seasonForLevel(levelState.level);
+  if (desiredSeason !== currentSeason) applySeason(desiredSeason);
   if (levelState.justAdvanced) hintEl.textContent = 'LEVEL ' + levelState.level + ' — ' + levelState.difficulty + ' ROUTE';
   if (levelState.collision) { speed = 0; hintEl.textContent = 'ROCK IMPACT — STEER AROUND ROAD HAZARDS'; }
   if (SETTINGS.environmentMap) scene.environmentRotation.y = truck.position.z * SETTINGS.reflectionTravelRate;
@@ -201,7 +205,7 @@ function update(dt) {
     light.target.position.set(light.userData.offsetX, .25, 34);
   });
   speedEl.innerHTML = Math.round(speed * 3.6) + ' <small>km/h</small>';
-  if (truck.position.z < -490 && truck.position.z > -560) hintEl.textContent = 'PAHADI DHABA AHEAD';
+  if (truck.position.z < -490 && truck.position.z > -560 && currentSeason === 'summer') hintEl.textContent = 'PAHADI DHABA AHEAD';
 }
 
 let frames = 0;
