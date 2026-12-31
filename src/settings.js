@@ -26,6 +26,8 @@ export const SETTINGS = {
   cliffRidgeStrength: 2.25,
   cliffNormalStrength: 2.8,
   environmentMap: true,
-  environmentIntensity: 1.25,
+  environmentIntensity: 0.85,
+  toneMappingExposure: 0.9,
+  hdrBackgroundBlur: 0,
   reflectionTravelRate: 0.0035
 };
