@@ -39,7 +39,7 @@ scene.backgroundIntensity = SETTINGS.hdrBackgroundIntensity ?? 0.42;
 pmremGenerator.dispose();
 
 createSky(scene);
-createRoad(scene);
+const road = createRoad(scene, renderer, camera);
 createCliffs(scene);
 createVegetation(scene);
 createDhaba(scene);
@@ -104,7 +104,7 @@ function update(dt) {
 let frames = 0, elapsed = 0;
 function animate() {
   requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), .05); update(dt); pipeline.render();
+  const dt = Math.min(clock.getDelta(), .05); update(dt); road.updateReflection(clock.elapsedTime); pipeline.render();
   frames++; elapsed += dt;
   if (elapsed >= .5) { fpsEl.textContent = 'FPS: ' + Math.round(frames / elapsed); frames = 0; elapsed = 0; }
 }
@@ -114,4 +114,5 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
   renderer.setPixelRatio(Math.min(devicePixelRatio, SETTINGS.pixelRatioLimit));
   pipeline.setSize(innerWidth, innerHeight);
+  road.resizeReflection(innerWidth, innerHeight, Math.min(devicePixelRatio, SETTINGS.pixelRatioLimit));
 });
