@@ -27,7 +27,7 @@ document.body.appendChild(renderer.domElement);
 
 const pmremGenerator = new THREE.PMREMGenerator(renderer);
 pmremGenerator.compileEquirectangularShader();
-const hdrTexture = await new RGBELoader().loadAsync('/kiara_9_dusk_1k.hdr');
+const hdrTexture = await new RGBELoader().loadAsync('/kloppenheim_06_puresky_1k.hdr');
 hdrTexture.mapping = THREE.EquirectangularReflectionMapping;
 scene.background = hdrTexture;
 const envTarget = pmremGenerator.fromEquirectangular(hdrTexture);
