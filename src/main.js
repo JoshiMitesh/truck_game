@@ -233,7 +233,7 @@ function update(dt) {
   camera.lookAt(camLook);
   const truckFocusPoint = truck.position.clone().add(new THREE.Vector3(0, 1.45, 0));
   pipeline.setFocus(camera.position.distanceTo(truckFocusPoint), cameraMode === 0 ? SETTINGS.dofDrivingStrength : SETTINGS.dofCloseupStrength);
-  const trafficCollision = traffic.update(truck.position, speed, dt);
+  const trafficCollision = traffic.update(truck, speed, dt);
   if (trafficCollision) {
     speed = 0;
     hintEl.textContent = 'COLLISION — BRAKE AND STEER CLEAR';
