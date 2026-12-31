@@ -90,8 +90,40 @@ function industrialEdge(scene, z) {
   }
 }
 export function createRegions(scene) {
-  // One continuous highway passes through distinct Indian landscapes.
-  ruralVillage(scene, -120);
+  // Continuous terrain under the highway removes the floating-bridge appearance.
+  const groundSections = [
+    { z: -690, length: 1380, material: mats.rural },
+    { z: -1940, length: 1120, material: mats.field },
+    { z: -3550, length: 2100, material: mats.sand },
+    { z: -4950, length: 700, material: mats.soil }
+  ];
+  for (const section of groundSections) {
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(900, section.length),
+      section.material
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.set(0, -0.32, section.z);
+    ground.receiveShadow = true;
+    scene.add(ground);
+  }
+
+  // Near-road verges and agricultural plots are continuous and visible from the start.
+  for (let i = 0; i < 34; i++) {
+    const z = 12 - i * 19;
+    for (const side of [-1, 1]) {
+      const x = side * (18 + (i % 4) * 5);
+      const verge = new THREE.Mesh(
+        new THREE.PlaneGeometry(22, 19),
+        i % 3 === 0 ? mats.soil : mats.field
+      );
+      verge.rotation.x = -Math.PI / 2;
+      verge.position.set(x, -0.20, z - 9);
+      scene.add(verge);
+      if (i % 2 === 0) tree(scene, side * (14 + (i % 3) * 3), z - 8, .8 + (i % 3) * .12);
+    }
+  }
+  ruralVillage(scene, -65);
   cityBlock(scene, -1500);
   desert(scene, -3000);
   industrialEdge(scene, -4300);
