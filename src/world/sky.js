@@ -27,7 +27,8 @@ function makeCloudTexture() {
 }
 
 export function createSky(scene) {
-  if (SETTINGS.fog) scene.fog = new THREE.FogExp2(0x252d39, 0.0027);
+  const fog = new THREE.FogExp2(0x252d39, 0.0027);
+  if (SETTINGS.fog) scene.fog = fog;
 
   // A translucent procedural cloud shell darkens the clear HDRI without
   // replacing its dusk colour or removing the environment reflections.
@@ -46,4 +47,22 @@ export function createSky(scene) {
   clouds.position.set(0, 0, -250);
   clouds.renderOrder = 1;
   scene.add(clouds);
+
+  // Seasonal progression follows the level route: alpine winter, clear summer,
+  // then a darker, cloud-heavy monsoon.
+  const cloudMaterial = clouds.material;
+  const seasons = {
+    winter: { fog: 0x778b9b, density: 0.0017, cloud: 0x8795a3, opacity: 0.32 },
+    summer: { fog: 0x9db9c2, density: 0.00105, cloud: 0xc1c9c1, opacity: 0.16 },
+    monsoon: { fog: 0x252d39, density: 0.0027, cloud: 0x303846, opacity: 0.82 }
+  };
+  function setSeason(name, blend = 1) {
+    const target = seasons[name] || seasons.winter;
+    fog.color.setHex(target.fog);
+    fog.density = THREE.MathUtils.lerp(fog.density, target.density, blend);
+    cloudMaterial.color.setHex(target.cloud);
+    cloudMaterial.opacity = THREE.MathUtils.lerp(cloudMaterial.opacity, target.opacity, blend);
+  }
+  setSeason('winter');
+  return { setSeason };
 }
