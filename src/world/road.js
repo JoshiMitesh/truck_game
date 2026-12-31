@@ -77,7 +77,7 @@ function createRoadSurfaceMaps() {
 
       // Small asphalt relief is suppressed progressively in wet areas;
       // puddles approach a flat tangent-space normal (128,128,255).
-      const relief = 1 - THREE.MathUtils.clamp(damp * 0.68 + puddle * 0.9, 0, 0.96);
+      const relief = 1 - smoothstep(0.08, 0.88, puddle) * 0.98;
       const dx = (sample(dampField, x + 1, y) - sample(dampField, x - 1, y)) * 0.12
         + (sample(puddleField, x + 1, y) - sample(puddleField, x - 1, y)) * 0.05;
       const dy = (sample(dampField, x, y + 1) - sample(dampField, x, y - 1)) * 0.12
@@ -114,7 +114,7 @@ export function createRoad(scene) {
   const maps = createRoadSurfaceMaps();
   const asphaltMaterial = new THREE.MeshStandardMaterial({
     color: 0x34383a,
-    roughness: 0.95,
+    roughness: 1.0,
     map: maps.map,
     roughnessMap: maps.roughnessMap,
     normalMap: maps.normalMap,
